@@ -1,5 +1,7 @@
 
 
+
+
 <!DOCTYPE html>
 <!-- ===== ASSAL BATCH 3: NATIVE RUNTIME SAFE ===== -->
 <html lang="en">
@@ -32222,6 +32224,15 @@ document
     }
   });
 
+// Default only an unselected retail search; keep explicit categories and wholesale mode.
+function assalEnsureRetailSearchCategory() {
+  if (!isWholesaleMode && !currentCategory) filterCategory("LCD");
+}
+
+document.getElementById("searchInput").addEventListener(
+  "focus", assalEnsureRetailSearchCategory, true,
+);
+
 function filterCategory(category) {
   currentCategory = category;
   window.dispatchEvent(new Event("assalPriceSearchContext"));
@@ -33978,6 +33989,7 @@ function assalMatchSpokenPriceItems(items, parsed, variants) {
 }
 
 function searchAssalVoiceCurrentCategory(rawVoiceText, options = {}) {
+  assalEnsureRetailSearchCategory();
   const resultsContainer = document.getElementById("results");
   const parsed = assalVoiceToEnglishQuery(rawVoiceText);
   const variants = assalBuildVoiceQueryVariants(parsed);
@@ -36272,6 +36284,7 @@ function assalPriceCardName(item) {
 }
 
 function searchItems(pickedItem = null) {
+  assalEnsureRetailSearchCategory();
   window.dispatchEvent(new Event("assalPriceSearchCommit"));
   const searchInput = document.getElementById("searchInput").value.trim();
   const resultsContainer = document.getElementById("results");
@@ -36835,27 +36848,27 @@ function showWholesaleSuggestions(queryRaw) {
       return (
         `
             ` +
-        `<div class="wholesale-suggestion-item" data-idx="${idx}">` +
+        `<button type="button" class="wholesale-suggestion-item" data-idx="${idx}">` +
         `
                 ` +
-        '<div class="wholesale-suggestion-name">' +
+        '<span class="wholesale-suggestion-name"><bdi>' +
         `${safeName}` +
-        "</div>" +
+        "</bdi>" + catHtml + "</span>" +
         `
                 ` +
         '<div class="wholesale-suggestion-meta">' +
-        catHtml +
         `
                     ` +
         '<span class="wholesale-suggestion-price">' +
-        `${safePrice}` +
+        `${safePrice || "غير متوفر"}` +
+        (safePrice && Number.isFinite(priceNumber) ? '<small>د.ع</small>' : '') +
         "</span>" +
         `
                 ` +
         "</div>" +
         `
             ` +
-        "</div>" +
+        "</button>" +
         `
         `
       );
@@ -36863,6 +36876,7 @@ function showWholesaleSuggestions(queryRaw) {
     .join("");
 
   box.style.display = "flex";
+  window.dispatchEvent(new Event("assalWholesaleSuggestionsChange"));
 
   // ✅ حدد أول عنصر بصرياً
   setWholesaleSelectedIndex(0);
@@ -36893,6 +36907,7 @@ function hideWholesaleSuggestions() {
   if (!box) return;
   box.style.display = "none";
   box.innerHTML = "";
+  window.dispatchEvent(new Event("assalWholesaleSuggestionsChange"));
 
   // ✅ تصفير الحالة
   wholesaleSuggestionMatches = [];
@@ -36988,6 +37003,19 @@ document.addEventListener("DOMContentLoaded", () => {
       if (e.pointerType === "mouse") e.preventDefault();
       markWholesaleInteraction(420);
     });
+    wholesaleBox.addEventListener("keydown", (event) => {
+      const row = event.target.closest(".wholesale-suggestion-item");
+      if (!row) return;
+      if (event.key === "Escape") {
+        hideWholesaleSuggestions();
+        input.focus({preventScroll:true});
+      } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const next = event.key === "ArrowDown" ? row.nextElementSibling : row.previousElementSibling;
+        next?.focus({preventScroll:true});
+        if (next) setWholesaleSelectedIndex(Number(next.dataset.idx));
+      }
+    });
     wholesaleBox.addEventListener("pointerup", () =>
       markWholesaleInteraction(220),
     );
@@ -37054,7 +37082,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!box) return;
     const sc = document.querySelector(".search-container");
     if (!sc) return;
-    if (!sc.contains(e.target)) hideWholesaleSuggestions();
+    if (!sc.contains(e.target) && !box.contains(e.target)) hideWholesaleSuggestions();
   });
 });
 
@@ -59446,6 +59474,13 @@ html.low-end-device .assal-private-clean-dialog *{
     liveList.className = "alp-list";
     livePanel.append(liveSummary, liveList);
     document.body.appendChild(livePanel);
+    const wholesalePanel = document.getElementById("wholesaleSuggestions");
+    if (wholesalePanel) document.body.appendChild(wholesalePanel);
+    const suggestionShade = document.createElement("div");
+    suggestionShade.className = "assal-suggestion-shade";
+    suggestionShade.hidden = true;
+    suggestionShade.setAttribute("aria-hidden", "true");
+    document.body.appendChild(suggestionShade);
     input.setAttribute("aria-controls", livePanel.id);
 
     let showSelectedAfterClose = null;
@@ -59458,23 +59493,42 @@ html.low-end-device .assal-private-clean-dialog *{
       clearTimeout(liveTimer);
       livePanel.hidden = true;
       liveItems = [];
+      positionLiveResults();
     }
 
     function positionLiveResults() {
-      if (livePanel.hidden) return;
+      const wholesaleOpen = wholesalePanel?.style.display === "flex";
+      if (wholesalePanel) wholesalePanel.style.visibility = flightActive || state === CLOSING ? "hidden" : "";
+      const visible = !livePanel.hidden || wholesaleOpen;
+      suggestionShade.hidden = !visible || state !== IDLE;
+      if (!visible) return;
       const vp = getViewport();
       const rect = dock.getBoundingClientRect();
       const bottom = state === OPEN && compactRail
         ? compactRail.getBoundingClientRect().bottom : rect.bottom;
-      const availableBelow = vp.top + vp.height - bottom - 16;
-      const availableAbove = rect.top - Math.max(vp.top, getHeaderBottom()) - 16;
-      const above = state === IDLE && availableBelow < 155 && availableAbove > availableBelow;
-      livePanel.style.width = Math.round(rect.width) + "px";
-      livePanel.style.left = Math.round(rect.left) + "px";
-      livePanel.style.top = Math.round(above ? rect.top - 7 : bottom + 7) + "px";
-      livePanel.style.transform = above ? "translateY(-100%)" : "";
-      livePanel.style.maxHeight = Math.max(0, Math.min(340, above ? availableAbove : availableBelow)) + "px";
+      const availableBelow = Math.max(0, vp.top + vp.height - bottom - 14);
+      const availableAbove = Math.max(0, rect.top - Math.max(vp.top, getHeaderBottom()) - 14);
+      const above = state === IDLE && availableAbove > availableBelow;
+      const space = above ? availableAbove : availableBelow;
+      const height = Math.min(space, isMobile() ? space : 560);
+      for (const panel of [livePanel, wholesalePanel]) {
+        if (!panel) continue;
+        panel.style.width = Math.round(rect.width) + "px";
+        panel.style.left = Math.round(rect.left) + "px";
+        panel.style.setProperty("top", Math.round(above ? rect.top - 7 : bottom + 7) + "px", "important");
+        panel.style.setProperty("bottom", "auto", "important");
+        panel.style.transform = above ? "translateY(-100%)" : "none";
+        panel.style.setProperty("max-height", height + "px", "important");
+      }
+      // Leave the original desktop search bar clear inside the shaded page.
+      suggestionShade.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+        ${rect.left-4}px ${rect.top-4}px, ${rect.right+4}px ${rect.top-4}px,
+        ${rect.right+4}px ${rect.bottom+4}px, ${rect.left-4}px ${rect.bottom+4}px,
+        ${rect.left-4}px ${rect.top-4}px)`;
     }
+    window.addEventListener("assalWholesaleSuggestionsChange", positionLiveResults);
+    window.visualViewport?.addEventListener("resize", positionLiveResults, {passive:true});
+    window.visualViewport?.addEventListener("scroll", positionLiveResults, {passive:true});
 
     function drawLiveResults() {
       const query = input.value.trim();
@@ -59483,6 +59537,7 @@ html.low-end-device .assal-private-clean-dialog *{
         hideLiveResults();
         return;
       }
+      assalEnsureRetailSearchCategory();
       const items = database[currentCategory] || [];
       let matches = [];
       let message;
@@ -59522,9 +59577,25 @@ html.low-end-device .assal-private-clean-dialog *{
         if (picture.isPhoneImage) {
           const img = document.createElement("img");
           img.alt = "";
-          img.loading = "lazy";
+          img.loading = "eager";
           img.decoding = "async";
-          img.addEventListener("error", () => img.remove(), {once: true});
+          img.setAttribute("data-assal-cache-src", picture.src);
+          img.setAttribute("data-assal-fallback-src", picture.fallback);
+          img.addEventListener("load", () => {
+            img.classList.remove("alp-image-pending");
+            if (img.src === picture.src && window.assalCacheImageUrl) {
+              window.assalCacheImageUrl(picture.src);
+            }
+          });
+          img.onerror = () => {
+            img.classList.add("alp-image-pending");
+            if (window.assalUseCachedImage) {
+              window.assalUseCachedImage(img);
+            } else {
+              img.onerror = null;
+              img.src = picture.fallback;
+            }
+          };
           img.src = picture.src;
           thumb.appendChild(img);
         }
@@ -59536,11 +59607,18 @@ html.low-end-device .assal-private-clean-dialog *{
         const original = String(item.Price ?? "").trim();
         const discount = String(item["Discount Price"] ?? "").trim();
         const hasOffer = Boolean(original && discount);
-        price.textContent = original ? formatOfferPriceValue(hasOffer ? discount : original) + " د.ع" : "غير متوفر";
+        const value = document.createElement("span");
+        value.textContent = original ? formatOfferPriceValue(hasOffer ? discount : original) : "غير متوفر";
+        price.appendChild(value);
+        if (original) {
+          const currency = document.createElement("small");
+          currency.textContent = "د.ع";
+          price.appendChild(currency);
+        }
         if (hasOffer) {
           const old = document.createElement("s");
           old.textContent = formatOfferPriceValue(original) + " د.ع";
-          price.prepend(old);
+          name.appendChild(old);
         }
         row.append(thumb, name, price);
         fragment.appendChild(row);
@@ -59796,8 +59874,8 @@ html.low-end-device .assal-private-clean-dialog *{
         if (selected) return extractCategoryKey(selected);
       } catch (_) {}
       try {
-        if (typeof window.currentCategory === "string")
-          return window.currentCategory;
+        if (typeof currentCategory === "string")
+          return currentCategory;
       } catch (_) {}
       return "";
     }
@@ -60279,6 +60357,7 @@ html.low-end-device .assal-private-clean-dialog *{
 
       state = CLOSING;
       hideLiveResults();
+      hideWholesaleSuggestions();
       clearTimeout(viewportTimer);
       clearTimeout(landingTimer);
       landingTimer = null;
@@ -60350,6 +60429,7 @@ html.low-end-device .assal-private-clean-dialog *{
 
     function finishSearchSession() {
       hideLiveResults();
+      hideWholesaleSuggestions();
       if (state === OPEN) {
         closeDock();
       } else {
@@ -60391,7 +60471,7 @@ html.low-end-device .assal-private-clean-dialog *{
       try {
         return !!(
           target &&
-          (dock.contains(target) || livePanel.contains(target) ||
+          (dock.contains(target) || livePanel.contains(target) || wholesalePanel?.contains(target) ||
             (compactRail && compactRail.contains(target)))
         );
       } catch (_) {
@@ -72271,6 +72351,74 @@ body.assal-chat-frame-open .assal-msg .am-person small{font-size:10px!important;
 
 #assalRepairWorkspace .rs-part input[data-part-qty]{text-align:center!important;direction:ltr}
 </style>
+<style id="assal-suggestion-panels-refined">
+.assal-suggestion-shade{position:fixed;inset:0;z-index:98;background:rgba(1,5,9,.65);pointer-events:none}
+.assal-suggestion-shade[hidden]{display:none}
+.assal-search-dock-veil{background:rgba(1,5,9,.65);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#assalLivePriceResults,#wholesaleSuggestions{
+ position:fixed;z-index:99;box-sizing:border-box;overflow:hidden;padding:9px;
+ border:1px solid #39464e;border-radius:16px;background:#10191e;color:#f4f7f8;
+ box-shadow:0 22px 60px #000a,0 4px 14px #0005;
+ font-family:'Assal Cairo',Cairo,Tahoma,sans-serif;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+body.assal-search-dock-body #wholesaleSuggestions{z-index:2147482750}
+#assalLivePriceResults{pointer-events:auto}
+#assalLivePriceResults .alp-summary{align-self:stretch;margin:0 2px 9px;padding:2px 3px 8px;border-bottom:1px solid #303c43;border-radius:0;background:none;color:#a5b6bd;font-size:11px;font-weight:600}
+#assalLivePriceResults .alp-list{gap:6px;padding:0 1px 2px;scrollbar-gutter:stable;scrollbar-color:#5b737c transparent}
+#wholesaleSuggestions{gap:6px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#5b737c transparent;scrollbar-gutter:stable}
+#assalLivePriceResults .alp-card,#wholesaleSuggestions .wholesale-suggestion-item{
+ position:relative;box-sizing:border-box;display:grid;align-items:center;column-gap:11px;row-gap:0;
+ flex:none;width:100%;height:auto;min-height:76px;margin:0;padding:10px;
+ border:1px solid #344149;border-radius:11px;background:#1c282e;color:#f4f7f8;
+ font-family:inherit;text-align:left;direction:ltr;text-shadow:none;box-shadow:0 2px 4px #0003;
+ transform:none;transition:background .12s ease,border-color .12s ease;cursor:pointer;
+ touch-action:pan-y;-webkit-tap-highlight-color:transparent;
+}
+#assalLivePriceResults .alp-card{grid-template-columns:44px minmax(0,1fr) auto}
+#assalLivePriceResults .alp-thumb{
+ position:relative;display:grid!important;grid-column:1;grid-row:1;align-self:center;place-items:center;
+ box-sizing:border-box;width:44px!important;min-width:44px;height:56px!important;min-height:56px;
+ flex-shrink:0;border:1px solid #5c747e;border-radius:8px;background:#eef4f5;color:#44616f;
+ overflow:hidden;opacity:1;visibility:visible;
+}
+#assalLivePriceResults .alp-thumb i{grid-area:1 / 1;font-size:18px}
+#assalLivePriceResults .alp-thumb img{
+ position:relative!important;inset:auto!important;display:block!important;grid-area:1 / 1;z-index:1;
+ box-sizing:border-box;width:100%!important;height:100%!important;min-width:0;max-width:100%;max-height:100%;
+ margin:0;padding:3px;object-fit:contain;object-position:center;background:#fff;border:0;border-radius:0;
+ opacity:1;visibility:visible!important;transform:none!important;
+}
+#assalLivePriceResults .alp-thumb img.alp-image-pending{opacity:0!important}
+#assalLivePriceResults .alp-name{grid-column:2;grid-row:1}
+#assalLivePriceResults .alp-name,#wholesaleSuggestions .wholesale-suggestion-name bdi{
+ min-width:0;max-width:100%;white-space:normal;overflow:visible;overflow-wrap:anywhere;
+ color:#f2f6f7;font-size:12px;font-weight:700;line-height:1.6;text-align:left;text-shadow:none;
+}
+#assalLivePriceResults .alp-price{grid-column:3;grid-row:1;justify-self:end}
+#wholesaleSuggestions .wholesale-suggestion-item{grid-template-columns:minmax(0,1fr) auto}
+#wholesaleSuggestions .wholesale-suggestion-name{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;white-space:normal;overflow:visible}
+#wholesaleSuggestions .wholesale-suggestion-cat{display:inline-flex;align-items:center;max-width:100%;box-sizing:border-box;margin:0;padding:2px 8px;border:1px solid #788bd0;border-radius:999px;background:#303f6a;color:#e3eaff;font-size:10px;font-weight:700;line-height:1.6;white-space:normal;overflow-wrap:anywhere;box-shadow:inset 0 1px 0 #ffffff0c}
+#wholesaleSuggestions .wholesale-suggestion-meta{display:block;justify-self:end}
+#assalLivePriceResults .alp-price,#wholesaleSuggestions .wholesale-suggestion-price{
+ display:inline-flex;flex-direction:row;flex-wrap:nowrap;align-items:baseline;justify-content:center;gap:4px;
+ box-sizing:border-box;min-width:0;margin:0;padding:5px 9px;border:1px solid #beffe7;border-radius:999px;
+ background:linear-gradient(120deg,#bcffe7,#81e8c8);color:#102f29;font-size:11.5px;font-weight:800;line-height:1.5;
+ white-space:nowrap;direction:ltr;font-variant-numeric:tabular-nums;box-shadow:0 3px 7px #0003;
+}
+#assalLivePriceResults .alp-price small,#wholesaleSuggestions .wholesale-suggestion-price small{font-size:9px;font-weight:600;color:#24483d}
+#assalLivePriceResults .alp-name s{display:block;margin-top:3px;font-size:10px;font-weight:400;line-height:1.4;color:#9bafb8}
+#assalLivePriceResults .alp-card:active{background:#293c43}
+#assalLivePriceResults .alp-card:focus-visible,#wholesaleSuggestions .wholesale-suggestion-item:focus-visible{outline:2px solid #9bf2d4;outline-offset:-3px}
+#wholesaleSuggestions .wholesale-suggestion-item.is-selected{background:#263b40;border-color:#76b4a7;box-shadow:inset 3px 0 #9bf2d4}
+@media(hover:hover){#assalLivePriceResults .alp-card:hover,#wholesaleSuggestions .wholesale-suggestion-item:hover{background:#293c43;border-color:#76b4a7;transform:none}}
+@media(max-width:360px){
+ #assalLivePriceResults .alp-card{grid-template-columns:38px minmax(0,1fr) auto;column-gap:7px;padding:9px 8px}
+ #assalLivePriceResults .alp-thumb{width:38px!important;min-width:38px;height:52px!important;min-height:52px}
+ #assalLivePriceResults .alp-price,#wholesaleSuggestions .wholesale-suggestion-price{padding:4px 7px;font-size:11px}
+ #wholesaleSuggestions .wholesale-suggestion-item{padding:9px 8px;column-gap:8px}
+}
+</style>
+
 <script id="assal-repair-script">
 (function(){
 'use strict';
@@ -72404,5 +72552,6 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
 })();
 
 </script>
+
 
 
