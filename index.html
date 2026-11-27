@@ -1,7 +1,5 @@
 
 
-
-
 <!DOCTYPE html>
 <!-- ===== ASSAL BATCH 3: NATIVE RUNTIME SAFE ===== -->
 <html lang="en">
@@ -8545,78 +8543,24 @@ footer p{
   0 0 18px rgba(16,185,129,.14);
 }
 /* ===== نوافذ طلب المادة ===== */
-html.modal-lock,
-body.modal-lock{
-  overflow: hidden !important;
-  touch-action: none !important;
-  overscroll-behavior: none !important;
+/* لا نغيّر موضع body عند فتح الكيبورد؛ التجميد يخص الخلفية فقط. */
+html.modal-lock, body.modal-lock{
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
 }
-body.modal-lock{
-  position: relative;
+body.modal-lock [data-assal-bg-frozen],
+body.modal-lock [data-assal-bg-frozen] *{
+  pointer-events:none!important;
+  user-select:none!important;
+  -webkit-user-select:none!important;
 }
-/* تجميد فعلي للخلفية أثناء أي نافذة/رسالة */
-body.modal-lock:not(.assal-chat-frame-open) > *:not(.assal-account-details-overlay):not(.request-modal):not(.request-admin-modal):not(.request-track-modal):not(.stats-modal):not(.customer-profile-modal):not(.customers-admin-modal):not(.customer-blocked-overlay):not(.invoice-track-modal):not(.invoice-admin-modal):not(.activation-overlay):not(.swal2-container):not(#adModal):not(#adOverlay):not(#promoPopup):not(.assal-sub-manager),
-body.modal-lock.assal-chat-frame-open > *:not(.assal-account-details-overlay):not(.request-modal):not(.request-admin-modal):not(.request-track-modal):not(.stats-modal):not(.customer-profile-modal):not(.customers-admin-modal):not(.customer-blocked-overlay):not(.invoice-track-modal):not(.invoice-admin-modal):not(.activation-overlay):not(.swal2-container):not(#adModal):not(#adOverlay):not(#promoPopup):not(.assal-sub-manager):not(.header):not(footer){
-  pointer-events: none !important;
-}
-body.modal-lock .floating-new-btn,
-body.modal-lock .floating-request-btn,
-body.modal-lock .floating-request-admin-btn,
-body.modal-lock .scroll-top-btn,
-body.modal-lock .header-tech-strip,
-body.modal-lock .promo-popup,
-body.modal-lock .maintenance-toggle,
-body.modal-lock .offer-banner,
-body.modal-lock .ad-theme,
-body.modal-lock .ad-theme-dua,
-body.modal-lock .ad-theme-ramadan{
-  opacity: 0 !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
-body.modal-lock *{
-  animation-play-state: paused !important;
-  caret-color: transparent;
-}
-body.modal-lock .request-modal,
-body.modal-lock .request-admin-modal,
-body.modal-lock .request-track-modal,
-body.modal-lock .stats-modal,
-body.modal-lock .customer-profile-modal,
-body.modal-lock .customers-admin-modal,
-body.modal-lock .invoice-track-modal,
-body.modal-lock .invoice-admin-modal,
-body.modal-lock .activation-overlay,
-body.modal-lock .swal2-container,
-body.modal-lock #adModal,
-body.modal-lock #adOverlay,
-body.modal-lock #promoPopup,
-body.modal-lock .request-modal *,
-body.modal-lock .request-admin-modal *,
-body.modal-lock .request-track-modal *,
-body.modal-lock .stats-modal *,
-body.modal-lock .customer-profile-modal *,
-body.modal-lock .customers-admin-modal *,
-body.modal-lock .invoice-track-modal *,
-body.modal-lock .invoice-admin-modal *,
-body.modal-lock .activation-overlay *,
-body.modal-lock .swal2-container *,
-body.modal-lock #adModal *,
-body.modal-lock #promoPopup *,
-body.modal-lock .assal-sub-manager,
-body.modal-lock .assal-sub-manager *{
-  animation-play-state: running !important;
-  pointer-events: auto !important;
-  caret-color: auto;
-}
-body.modal-lock #adModal,
-body.modal-lock #adOverlay,
-body.modal-lock #promoPopup,
-body.modal-lock #adModal *,
-body.modal-lock #promoPopup *{
-  pointer-events: auto !important;
-  touch-action: auto !important;
-  visibility: visible !important;
+body.modal-lock [data-assal-bg-frozen],
+body.modal-lock [data-assal-bg-frozen] *,
+body.modal-lock [data-assal-bg-frozen]::before,
+body.modal-lock [data-assal-bg-frozen]::after,
+body.modal-lock [data-assal-bg-frozen] *::before,
+body.modal-lock [data-assal-bg-frozen] *::after{
+  animation-play-state:paused!important;
 }
 .request-modal,
 .request-admin-modal{
@@ -15201,138 +15145,138 @@ html.assal-viewport-transition body {
 </style>
 <style id="assal-ads-studio-styles">
 body.assal-ads-editing{overflow:hidden!important}
-#assalAdsStudio{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;padding:16px;background:rgba(3,5,9,.78);color:#eef0f5;font-family:'Assal Cairo',Cairo,Tahoma,sans-serif;line-height:1.7;box-sizing:border-box;color-scheme:dark}
+#assalAdsStudio{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% 35%,rgba(4,22,35,.84),rgba(1,6,13,.94));color:#eef0f5;font-family:'Assal Cairo',Cairo,Tahoma,sans-serif;line-height:1.7;box-sizing:border-box;color-scheme:dark}
 #assalAdsStudio[hidden],#assalAdsStudio [hidden]{display:none!important}
 #assalAdsStudio *{box-sizing:border-box;text-shadow:none;letter-spacing:0}
-#assalAdsStudio .as-panel{width:min(860px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#15171d;border:1px solid #30333c;border-radius:22px;overflow:hidden;box-shadow:0 28px 90px #0008;outline:none}
+#assalAdsStudio .as-panel{width:min(860px,100%);max-height:min(660px,82vh);max-height:min(660px,82svh,calc(100dvh - 32px));display:flex;flex-direction:column;background:#081c2e;border:1px solid #2a6076;border-radius:22px;overflow:hidden;box-shadow:0 32px 100px rgba(0,0,0,.8),0 10px 35px rgba(0,0,0,.55),inset 0 1px 0 rgba(139,236,244,.08);outline:none}
 #assalAdsStudio:not(.is-editor) .as-panel{width:min(580px,100%)}
-#assalAdsStudio .as-header{display:flex;align-items:center;gap:11px;flex:none;padding:18px 20px;border-bottom:1px solid #2b2e36;background:#191b22}
+#assalAdsStudio .as-header{display:flex;align-items:center;gap:11px;flex:none;padding:18px 20px;border-bottom:1px solid #2d768b;background:linear-gradient(115deg,#10324b,#124652)}
 #assalAdsStudio .as-header-copy{min-width:0;flex:1}
 #assalAdsStudio .as-header h2{margin:0;font-size:17px;line-height:1.6;font-weight:800;color:#f5f6fa}
-#assalAdsStudio .as-header small{display:block;font-size:10px;color:#949aa9;line-height:1.8;margin-top:2px}
-#assalAdsStudio .as-logo{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border:1px solid #3a4561;border-radius:12px;color:#a8bcff;background:#26304a}
+#assalAdsStudio .as-header small{display:block;font-size:10px;color:#afd0df;line-height:1.8;margin-top:2px}
+#assalAdsStudio .as-logo{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border:1px solid #258b9b;border-radius:12px;color:#8df5e6;background:#104c5b}
 #assalAdsStudio svg{display:block;width:18px;height:18px;flex-shrink:0;pointer-events:none}
 #assalAdsStudio button,#assalAdsStudio input,#assalAdsStudio select,#assalAdsStudio textarea{font-family:inherit;font-size:12px;line-height:1.6;letter-spacing:0}
-#assalAdsStudio button{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:0;min-height:36px;padding:7px 12px;margin:0;border:1px solid #373b46;border-radius:9px;background:#22252e;color:#dde1eb;font-weight:600;text-align:center;box-shadow:none;transform:none;cursor:pointer;transition:background .15s,border-color .15s}
-#assalAdsStudio button:hover{background:#2b303c;border-color:#50596e}
+#assalAdsStudio button{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:0;min-height:36px;padding:7px 12px;margin:0;border:1px solid #37647a;border-radius:9px;background:#173b51;color:#e5f6ff;font-weight:600;text-align:center;box-shadow:none;transform:none;cursor:pointer;transition:background .15s,border-color .15s}
+#assalAdsStudio button:hover{background:#1d4e63;border-color:#4194a5}
 #assalAdsStudio button:disabled{opacity:.45;cursor:default}
-#assalAdsStudio button.primary{background:#7195fa;border-color:#7195fa;color:#101831;font-weight:800}
-#assalAdsStudio button.primary:hover{background:#8daaff;border-color:#8daaff}
+#assalAdsStudio button.primary{background:#52e2ce;border-color:#52e2ce;color:#062e2b;font-weight:800;box-shadow:0 3px 12px #19c6ac24}
+#assalAdsStudio button.primary:hover{background:#88f4e1;border-color:#88f4e1}
 #assalAdsStudio button.danger{background:transparent;color:#ec9ba5;border-color:#51323b}
 #assalAdsStudio button.quiet{background:transparent;border-color:transparent;color:#a8afbf}
-#assalAdsStudio button:focus-visible,#assalAdsStudio input:focus-visible,#assalAdsStudio textarea:focus-visible,#assalAdsStudio select:focus-visible,#assalAdsStudio summary:focus-visible{outline:2px solid #90aaff;outline-offset:3px}
-#assalAdsStudio button.as-close{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;margin:0;border-radius:50%;line-height:1;background:#272a33;border:1px solid #414550;color:#d1d5df}
+#assalAdsStudio button:focus-visible,#assalAdsStudio input:focus-visible,#assalAdsStudio textarea:focus-visible,#assalAdsStudio select:focus-visible,#assalAdsStudio summary:focus-visible{outline:2px solid #78f5df;outline-offset:3px}
+#assalAdsStudio button.as-close{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;margin:0;border-radius:50%;line-height:1;background:#194254;border:1px solid #427388;color:#e2f8ff}
 #assalAdsStudio .as-close svg{width:16px;height:16px;margin:0;transform:none}
-#assalAdsStudio .as-status{flex:none;margin:0;padding:9px 20px;background:#202b28;border-bottom:1px solid #33443d;color:#c0ddcc;font-size:11px;overflow-wrap:anywhere}
-#assalAdsStudio .as-status.bad{color:#f2c1c8;background:#33242a;border-color:#4d343d}
-#assalAdsStudio .as-body{padding:20px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4b5160 transparent;min-height:0}
+#assalAdsStudio .as-status{flex:none;display:flex;align-items:center;justify-content:center;min-height:35px;text-align:center;width:100%;margin:0;padding:9px 20px;background:#104438;border-bottom:1px solid #257c61;color:#bcffe1;font-size:11px;overflow-wrap:anywhere}
+#assalAdsStudio .as-status.bad{color:#f2c1c8;background:#4b2031;border-color:#8e4159}
+#assalAdsStudio .as-body{flex:1 1 auto;padding:20px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#34859b transparent;min-height:0}
 #assalAdsStudio h3{font-size:14px;font-weight:750;line-height:1.7;margin:0;color:#f0f2f7}
 #assalAdsStudio p{margin:0}
-#assalAdsStudio small,#assalAdsStudio .as-hint{font-size:10px;line-height:1.9;color:#949baa}
-#assalAdsStudio .as-master{display:flex;align-items:center;justify-content:space-between;gap:15px;border:1px solid #30353f;border-radius:12px;background:#1c1f27;padding:13px 14px;margin-bottom:21px}
+#assalAdsStudio small,#assalAdsStudio .as-hint{font-size:10px;line-height:1.9;color:#a7c5d4}
+#assalAdsStudio .as-master{box-shadow:inset 3px 0 0 #3ad5c0;display:flex;align-items:center;justify-content:space-between;gap:15px;border:1px solid #2b647a;border-radius:12px;background:#102e43;padding:13px 14px;margin-bottom:21px}
 #assalAdsStudio .as-master strong{font-size:12px;font-weight:750;color:#e8ebf2}
 #assalAdsStudio .as-master small{display:block;margin-top:2px}
 #assalAdsStudio .as-toggle{position:relative;display:flex;align-items:center;width:40px;height:24px;flex:0 0 40px;cursor:pointer}
 #assalAdsStudio .as-toggle input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:1}
-#assalAdsStudio .as-toggle-track{width:40px;height:24px;background:#414653;border:1px solid #515867;border-radius:20px;transition:background .15s;position:relative;direction:ltr}
-#assalAdsStudio .as-toggle-track:after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;background:#d5d8df;border-radius:50%;transition:transform .15s}
-#assalAdsStudio .as-toggle input:checked+.as-toggle-track{background:#6c8fe9;border-color:#7b9df4}
+#assalAdsStudio .as-toggle-track{width:40px;height:24px;background:#365366;border:1px solid #658295;border-radius:20px;transition:background .15s;position:relative;direction:ltr}
+#assalAdsStudio .as-toggle-track:after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;background:#e4f4fb;border-radius:50%;transition:transform .15s}
+#assalAdsStudio .as-toggle input:checked+.as-toggle-track{background:#24c9af;border-color:#4fe0c7}
 #assalAdsStudio .as-toggle input:checked+.as-toggle-track:after{transform:translateX(16px);background:#fff}
-#assalAdsStudio .as-toggle input:focus-visible+.as-toggle-track{outline:2px solid #a8bcff;outline-offset:3px}
+#assalAdsStudio .as-toggle input:focus-visible+.as-toggle-track{outline:2px solid #8df5e6;outline-offset:3px}
 #assalAdsStudio .as-toggle input:disabled+.as-toggle-track{opacity:.45}
 #assalAdsStudio .as-list-heading{display:flex;align-items:center;gap:8px;margin-bottom:13px}
 #assalAdsStudio .as-list-heading h3{flex:1;display:flex;align-items:center;gap:8px}
-#assalAdsStudio .as-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:7px;background:#292d37;color:#bec5d4;font-size:10px;font-weight:600}
+#assalAdsStudio .as-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:7px;background:#174756;color:#9cebdc;font-size:10px;font-weight:600}
 #assalAdsStudio button.as-icon-button{width:32px;height:32px;min-height:32px;padding:0;flex-shrink:0}
 #assalAdsStudio .as-cards{display:grid;grid-template-columns:1fr;gap:10px}
-#assalAdsStudio .as-card{padding:14px;border:1px solid #30343f;border-radius:13px;background:#1c1f27;min-width:0}
+#assalAdsStudio .as-card{padding:14px;border:1px solid #2b5971;border-radius:13px;background:#102e43;min-width:0}
 #assalAdsStudio .as-card-main{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px}
-#assalAdsStudio .as-card-icon{width:38px;height:42px;display:grid;place-items:center;color:#94a7d8;background:#272d3d;border:1px solid #37405a;border-radius:8px}
+#assalAdsStudio .as-card-icon{width:38px;height:42px;display:grid;place-items:center;color:#7ee7e0;background:#164658;border:1px solid #2c7b8b;border-radius:8px}
 #assalAdsStudio .as-card-title{min-width:0}
-#assalAdsStudio .as-card-title strong{display:block;font-size:12px;overflow-wrap:anywhere;font-weight:750;color:#f0f2f8}
+#assalAdsStudio .as-card-title strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;overflow-wrap:anywhere;font-weight:750;color:#f0f2f8}
 #assalAdsStudio .as-card-title small{display:block;font-size:10px;margin-top:3px}
-#assalAdsStudio .as-state{display:inline-flex;align-items:center;gap:5px;font-size:9px;line-height:1.5;padding:4px 8px;border-radius:6px;background:#2c303c;color:#b6bfce;white-space:nowrap}
-#assalAdsStudio .as-state.on{background:#263b34;color:#aad6bf}
-#assalAdsStudio .as-state.on:before{content:'';width:5px;height:5px;border-radius:50%;background:#9fd0b6}
-#assalAdsStudio .as-card-actions{display:flex;align-items:center;gap:7px;margin-top:12px;padding-top:11px;border-top:1px solid #2e323d}
+#assalAdsStudio .as-state{border:1px solid #52738a;display:inline-flex;align-items:center;gap:5px;font-size:9px;line-height:1.5;padding:4px 8px;border-radius:6px;background:#284559;color:#d3e2eb;white-space:nowrap}
+#assalAdsStudio .as-state.on{border-color:#29986c;background:#10573f;color:#a5ffcf}
+#assalAdsStudio .as-state.on:before{content:'';width:5px;height:5px;border-radius:50%;background:#69efaa}
+#assalAdsStudio .as-card-actions{display:flex;align-items:center;gap:7px;margin-top:12px;padding-top:11px;border-top:1px solid #285369}
 #assalAdsStudio .as-card-actions button{font-size:10px;min-height:31px;padding:5px 11px}
 #assalAdsStudio .as-card-actions .as-more-button{margin-inline-start:auto}
 #assalAdsStudio .as-card-more{display:flex;flex-wrap:wrap;gap:8px;padding-top:11px}
 #assalAdsStudio .as-card-more button{font-size:10px}
-#assalAdsStudio .as-empty{padding:28px 16px 30px;text-align:center;border:1px dashed #383f4f;border-radius:14px;background:#1a1d25}
-#assalAdsStudio .as-empty-art{width:64px;height:64px;display:grid;place-items:center;margin:0 auto 17px;background:#272f44;border:1px solid #3b4662;border-radius:19px;color:#9eb5f7;transform:rotate(-5deg)}
+#assalAdsStudio .as-empty{padding:28px 16px 30px;text-align:center;border:1px dashed #33687f;border-radius:14px;background:#0c263a}
+#assalAdsStudio .as-empty-art{width:64px;height:64px;display:grid;place-items:center;margin:0 auto 17px;background:#124957;border:1px solid #328d9a;border-radius:19px;color:#7df5df;transform:rotate(-5deg)}
 #assalAdsStudio .as-empty-art svg{width:28px;height:28px;transform:rotate(5deg)}
 #assalAdsStudio .as-empty h3{font-size:15px}
-#assalAdsStudio .as-empty p{max-width:280px;margin:7px auto 17px;color:#9fa7b8;font-size:11px;line-height:1.9}
+#assalAdsStudio .as-empty p{max-width:280px;margin:7px auto 17px;color:#b4cedd;font-size:11px;line-height:1.9}
 #assalAdsStudio .as-empty .primary{min-width:155px}
-#assalAdsStudio .as-loading{min-height:155px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#9ea8bd;font-size:12px}
-#assalAdsStudio .as-loader{width:24px;height:24px;border-radius:50%;border:2px solid #394253;border-top-color:#91a9ef;animation:assalAdsSpin .85s linear infinite}
+#assalAdsStudio .as-loading{min-height:155px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#a4c8d8;font-size:12px}
+#assalAdsStudio .as-loader{width:24px;height:24px;border-radius:50%;border:2px solid #2d576b;border-top-color:#68edda;animation:assalAdsSpin .85s linear infinite}
 @keyframes assalAdsSpin{to{transform:rotate(360deg)}}
-#assalAdsStudio details{font-size:11px;color:#b7bfce;margin:0}
-#assalAdsStudio summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;color:#b3bbcd;font-size:11px}
+#assalAdsStudio details{font-size:11px;color:#bdd7e5;margin:0}
+#assalAdsStudio summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;color:#b5d2e1;font-size:11px}
 #assalAdsStudio summary::-webkit-details-marker{display:none}
-#assalAdsStudio summary:after{content:'+';font:400 17px Arial;color:#8b95aa}
+#assalAdsStudio summary:after{content:'+';font:400 17px Arial;color:#82c9d2}
 #assalAdsStudio details[open]>summary:after{content:'−'}
-#assalAdsStudio .as-display-options{margin-top:17px;border-top:1px solid #2c303a}
+#assalAdsStudio .as-display-options{margin-top:17px;border-top:1px solid #28566b}
 #assalAdsStudio .as-settings-body{padding:1px 0 2px}
 #assalAdsStudio .as-settings-body .as-hint{margin:8px 0}
 #assalAdsStudio .as-toolbar,#assalAdsStudio .as-editor-top{display:flex;align-items:center;gap:8px;margin-bottom:16px}
-#assalAdsStudio .as-editor-top .as-editor-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#959fb2}
+#assalAdsStudio .as-editor-top .as-editor-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#a2c4d7}
 #assalAdsStudio .as-editor-top button{font-size:11px}
 #assalAdsStudio .as-editor-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:25px}
 #assalAdsStudio .as-edit-column,#assalAdsStudio .as-preview-column{min-width:0}
 #assalAdsStudio .as-section-title{display:flex;align-items:center;gap:8px;font-size:12px;color:#e2e6f0;font-weight:750;margin:0 0 10px}
-#assalAdsStudio .as-step{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#2a3040;color:#9baed8;font-size:10px;font-family:inherit;font-weight:600}
-#assalAdsStudio .as-optional{margin-inline-start:auto;color:#7f899c;font-weight:400;font-size:10px}
+#assalAdsStudio .as-step{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#144857;color:#8df3df;font-size:10px;font-family:inherit;font-weight:600}
+#assalAdsStudio .as-optional{margin-inline-start:auto;color:#8eb5c7;font-weight:400;font-size:10px}
 #assalAdsStudio .as-upload-card{position:relative;margin-bottom:22px}
-#assalAdsStudio .as-upload-target{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;min-height:160px;padding:20px 14px;border:1px dashed #48536a;border-radius:12px;background:#1e2330;color:#a9bcf5;cursor:pointer;text-align:center}
+#assalAdsStudio .as-upload-target{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;min-height:160px;padding:20px 14px;border:1px dashed #398a9f;border-radius:12px;background:#10364a;color:#a0f6e9;cursor:pointer;text-align:center}
 #assalAdsStudio .as-upload-target svg{width:26px;height:26px;margin-bottom:3px}
-#assalAdsStudio .as-upload-target strong{font-size:12px;color:#c8d6ff}
-#assalAdsStudio .as-upload-target small{font-size:9px;color:#8995ad}
-#assalAdsStudio .as-upload-target.has-image{padding:0;min-height:0;overflow:hidden;border-style:solid;background:#111319}
+#assalAdsStudio .as-upload-target strong{font-size:12px;color:#c9fff5}
+#assalAdsStudio .as-upload-target small{font-size:9px;color:#a0c6d6}
+#assalAdsStudio .as-upload-target.has-image{padding:0;min-height:0;overflow:hidden;border-style:solid;background:#061b2d}
 #assalAdsStudio .as-upload-target img{width:100%;height:165px;object-fit:contain;display:block;border-radius:0;margin:0}
-#assalAdsStudio .as-image-change{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border-top:1px solid #394256;padding:8px;background:#242c3d;font-size:11px;color:#b9cafa}
+#assalAdsStudio .as-image-change{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border-top:1px solid #2a617a;padding:8px;background:#124356;font-size:11px;color:#b3f9e9}
 #assalAdsStudio .as-image-change svg{width:14px;height:14px;margin:0}
 #assalAdsStudio #adsPosterUpload{position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#assalAdsStudio .as-upload-card:focus-within .as-upload-target{outline:2px solid #9bb5ff;outline-offset:3px}
+#assalAdsStudio .as-upload-card:focus-within .as-upload-target{outline:2px solid #66ebd5;outline-offset:3px}
 #assalAdsStudio .as-field{display:block;margin:0 0 13px;text-align:right}
-#assalAdsStudio .as-field>span{display:block;font-size:11px;color:#aab3c5;margin-bottom:6px}
-#assalAdsStudio input:not([type=checkbox]):not([type=file]),#assalAdsStudio textarea,#assalAdsStudio select{display:block;width:100%;min-width:0;max-width:100%;padding:10px 11px;border:1px solid #373e4d;border-radius:9px;background:#10131a;color:#e1e6f1;box-shadow:none;margin:0;outline-offset:2px}
+#assalAdsStudio .as-field>span{display:block;font-size:11px;color:#b6d8e8;margin-bottom:6px}
+#assalAdsStudio input:not([type=checkbox]):not([type=file]),#assalAdsStudio textarea,#assalAdsStudio select{display:block;width:100%;min-width:0;max-width:100%;padding:10px 11px;border:1px solid #3a6980;border-radius:9px;background:#071c2f;color:#edf9ff;box-shadow:none;margin:0;outline-offset:2px}
 #assalAdsStudio textarea{resize:vertical;min-height:90px;line-height:1.9}
-#assalAdsStudio textarea::placeholder,#assalAdsStudio input::placeholder{color:#68738a}
-#assalAdsStudio .as-under-caption{font-size:10px;color:#7f899d;margin-top:7px}
-#assalAdsStudio .as-extra{margin-top:18px;border-top:1px solid #303541}
+#assalAdsStudio textarea::placeholder,#assalAdsStudio input::placeholder{color:#789fb6}
+#assalAdsStudio .as-under-caption{font-size:10px;color:#91bacd;margin-top:7px}
+#assalAdsStudio .as-extra{margin-top:18px;border-top:1px solid #2c5c73}
 #assalAdsStudio .as-extra-content{padding-top:7px}
 #assalAdsStudio .as-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#assalAdsStudio .as-audience-note{font-size:10px;color:#9aa8c2;margin:0 0 13px}
-#assalAdsStudio .as-preview-column{padding-inline-start:20px;border-inline-start:1px solid #2e3441;align-self:start;position:sticky;top:0}
-#assalAdsStudio .as-preview-heading{font-size:12px;font-weight:750;color:#cbd3e3;margin-bottom:2px}
+#assalAdsStudio .as-audience-note{font-size:10px;color:#9ec8d9;margin:0 0 13px}
+#assalAdsStudio .as-preview-column{padding-inline-start:20px;border-inline-start:1px solid #2b5369;align-self:start;position:sticky;top:0}
+#assalAdsStudio .as-preview-heading{font-size:12px;font-weight:750;color:#c0e4f1;margin-bottom:2px}
 #assalAdsStudio .as-preview-frame{margin:13px auto 0;max-width:330px;background:#0c121c;border:1px solid #404a60;border-radius:14px;padding:0;overflow:hidden;box-shadow:0 12px 25px #0003}
 #assalAdsStudio .as-preview-frame.desktop{max-width:none}
 #assalAdsStudio .as-preview-brand{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:10px 12px;background:linear-gradient(135deg,#0b1f3a,#0d355d 52%,#0b4d73);border-bottom:1px solid #43ceeb6b;color:#fff;font-size:11px;font-weight:750}
 #assalAdsStudio .as-preview-close{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;padding:0;border:1px solid #ff7d8757;border-radius:50%;background:#78151e;line-height:1}
 #assalAdsStudio .as-preview-close svg{width:12px;height:12px}
 #assalAdsStudio #adsCanvas{max-height:440px;overflow:auto;scrollbar-width:thin}
-#assalAdsStudio .as-editor-footer{flex:none;display:flex;flex-direction:column;gap:9px;padding:13px 20px 15px;border-top:1px solid #323847;background:#1b1f28;position:relative}
+#assalAdsStudio .as-editor-footer{flex:none;display:flex;flex-direction:column;gap:9px;padding:13px 20px 15px;border-top:1px solid #2a6077;background:#0f3047;position:relative}
 #assalAdsStudio .as-footer-actions{display:grid;grid-template-columns:1.25fr 1fr;gap:9px}
 #assalAdsStudio .as-footer-actions button{width:100%;min-height:39px;font-size:12px}
-#assalAdsStudio .as-editor-footer small{text-align:center;font-size:9px;color:#8995ab}
-#assalAdsStudio .as-tabs{display:flex;gap:5px;margin:0 0 14px;padding:4px;border-radius:9px;background:#11151d;border:1px solid #303846}
-#assalAdsStudio .as-tabs button{flex:1;border:0;background:transparent;color:#9ca7bd;font-size:11px}
-#assalAdsStudio .as-tabs button[aria-selected=true]{background:#2a344d;color:#cbd9ff}
+#assalAdsStudio .as-editor-footer small{text-align:center;font-size:9px;color:#a3cadb}
+#assalAdsStudio .as-tabs{display:flex;gap:5px;margin:0 0 14px;padding:4px;border-radius:9px;background:#081f32;border:1px solid #2c647a}
+#assalAdsStudio .as-tabs button{flex:1;border:0;background:transparent;color:#acd0e0;font-size:11px}
+#assalAdsStudio .as-tabs button[aria-selected=true]{background:#12505e;color:#b0ffeb}
 #assalAdsStudio .as-add,#assalAdsStudio .as-presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 #assalAdsStudio .as-add button{font-size:10px}
-#assalAdsStudio .as-block{background:#1c212c;border:1px solid #343d50;border-radius:11px;padding:12px;margin-bottom:10px}
+#assalAdsStudio .as-block{background:#103146;border:1px solid #2c627b;border-radius:11px;padding:12px;margin-bottom:10px}
 #assalAdsStudio .as-block-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:10px;font-size:11px}
 #assalAdsStudio .as-block-head button{min-height:27px;padding:2px 8px}
-#assalAdsStudio .as-action-fields{border-top:1px solid #353d50;padding-top:11px;margin-top:10px}
+#assalAdsStudio .as-action-fields{border-top:1px solid #32617a;padding-top:11px;margin-top:10px}
 #assalAdsStudio .as-image-input img{max-width:100%;max-height:160px;display:block;margin:0 auto 12px;object-fit:contain}
 #assalAdsStudio .as-test-actions{margin-top:12px}
 #assalAdsStudio .as-test-actions button{margin-bottom:6px}
 #assalAdsStudio input[type=color]{height:36px;padding:3px!important}
 @media(max-width:700px){
  #assalAdsStudio{padding:10px}
- #assalAdsStudio .as-panel{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);border-radius:18px}
+ #assalAdsStudio .as-panel{max-height:min(660px,82vh);max-height:min(660px,82svh,calc(100dvh - 20px));border-radius:18px}
  #assalAdsStudio .as-header{padding:15px 14px;gap:10px}
  #assalAdsStudio .as-header h2{font-size:16px}
  #assalAdsStudio .as-header small{font-size:9px}
@@ -15376,6 +15320,74 @@ body.assal-ads-editing{overflow:hidden!important}
 #adModal .as-poster-shell .ad-body{min-height:0;scrollbar-width:thin;scrollbar-color:#365773 #06152b}
 
 
+
+/* الإعلان أعرض قليلاً، وطبقته معتمة حتى يبقى المحتوى هو مركز الانتباه. */
+#adOverlay{
+ background:radial-gradient(ellipse at 50% 40%,rgba(2,14,25,.87),rgba(0,3,9,.96))!important;
+ backdrop-filter:blur(5px)!important;-webkit-backdrop-filter:blur(5px)!important;
+}
+#adModal{padding-left:12px;padding-right:12px}
+#adModal .ad-shell.as-poster-shell{
+ width:min(630px,100%);border-color:#34748b;
+ box-shadow:0 34px 105px rgba(0,0,0,.85),0 10px 40px rgba(0,0,0,.6),0 0 0 1px rgba(111,215,234,.07);
+}
+/* Brand-matched form choices and confirmation windows; no platform select sheet. */
+#assalAdsStudio select[data-custom-choice]{display:none!important}
+#assalAdsStudio button.as-select-button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;background:#0a2438;border:1px solid #35667d;border-radius:11px;text-align:right;color:#e6f5ff;font-size:12px;font-weight:600}
+#assalAdsStudio button.as-select-button:hover,#assalAdsStudio button.as-select-button[aria-expanded=true]{background:#12364b;border-color:#55c7c8}
+#assalAdsStudio .as-select-value{flex:1;min-width:0;line-height:1.7;overflow-wrap:anywhere}
+#assalAdsStudio .as-select-art{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;background:#164858;color:#8af1df}
+#assalAdsStudio .as-select-arrow{display:grid;place-items:center;color:#8db9cc;flex:none}
+#assalAdsStudio .as-select-arrow svg{width:16px;height:16px}
+#assalAdsStudio.has-sheet>.as-panel{pointer-events:none}
+#assalAdsStudio .as-sheet-layer{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:18px;background:rgba(1,8,16,.83);overscroll-behavior:contain}
+#assalAdsStudio .as-sheet-panel{display:flex;flex-direction:column;width:min(420px,100%);max-height:min(620px,80vh);max-height:min(620px,80svh,calc(100dvh - 28px));min-height:0;overflow:hidden;background:#0c2335;border:1px solid #315f75;border-radius:20px;box-shadow:0 28px 90px #000b,0 8px 26px #0008;outline:0;animation:assalSheetEnter .16s ease-out}
+#assalAdsStudio .as-confirm-panel{width:min(370px,100%)}
+#assalAdsStudio .as-sheet-header{display:flex;align-items:center;gap:10px;flex:none;padding:15px;border-bottom:1px solid #2b576b;background:linear-gradient(115deg,#10324b,#124652)}
+#assalAdsStudio .as-sheet-symbol{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:11px;background:#135261;border:1px solid #2b8794;color:#a6fff0}
+#assalAdsStudio .as-sheet-symbol.is-warning{background:#334039;border-color:#6b7260;color:#f0dbad}
+#assalAdsStudio .as-sheet-symbol svg{width:20px;height:20px}
+#assalAdsStudio .as-sheet-copy{flex:1;min-width:0}
+#assalAdsStudio .as-sheet-copy h3{font-size:15px;line-height:1.7;font-weight:800;color:#f5fdff;margin:0}
+#assalAdsStudio .as-sheet-copy p{font-size:9px;line-height:1.8;color:#a9cfdb;margin:2px 0 0}
+#assalAdsStudio button.as-sheet-close{width:30px;height:30px;min-height:30px;flex-basis:30px;background:#732232;border-color:#a34a5c;color:#fff}
+#assalAdsStudio button.as-sheet-close:hover{background:#8b2a3c;border-color:#c46679}
+#assalAdsStudio .as-confirm-body{overflow:auto;min-height:0;padding:18px 17px 20px;text-align:center;overscroll-behavior:contain}
+#assalAdsStudio .as-confirm-body>p{font-size:12px;line-height:2;color:#c5dce8;margin:0}
+#assalAdsStudio .as-confirm-name{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 11px;margin-bottom:13px;border:1px solid #2d5366;border-radius:10px;background:#112f43;color:#e7f8ff;font-size:12px;font-weight:700;overflow-wrap:anywhere}
+#assalAdsStudio .as-confirm-name svg{color:#81decc;flex-shrink:0}
+#assalAdsStudio .as-confirm-name span{min-width:0}
+#assalAdsStudio .as-sheet-footer{display:flex;align-items:center;gap:10px;flex:none;padding:12px 15px;border-top:1px solid #284d62;background:#0f2b3e}
+#assalAdsStudio .as-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%}
+#assalAdsStudio .as-confirm-actions button{width:100%;min-height:42px;font-size:11px;padding:8px 9px;border-radius:10px}
+#assalAdsStudio button.as-confirm-danger{color:#ffced8;border-color:#8e4b60;background:#452535;box-shadow:none}
+#assalAdsStudio button.as-confirm-danger:hover{background:#623047;border-color:#bf6b81}
+#assalAdsStudio .as-choice-search{display:flex;align-items:center;gap:9px;flex:none;margin:13px 13px 0;padding:0 11px;border:1px solid #2e596e;border-radius:10px;background:#081d2f;color:#88b9c8}
+#assalAdsStudio .as-choice-search input{font-size:16px;min-height:42px;border:0!important;background:transparent!important;padding:8px 0!important;border-radius:0!important;outline:0!important;box-shadow:none!important}
+#assalAdsStudio .as-choice-search:focus-within{border-color:#64d5c5;box-shadow:0 0 0 2px #52ddc51a}
+#assalAdsStudio .as-choice-search input::placeholder{font-size:11px;color:#85acbe}
+#assalAdsStudio .as-choice-search input::-webkit-search-cancel-button{-webkit-appearance:none}
+#assalAdsStudio .as-choice-list{display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0;padding:13px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#377a8a transparent;scroll-padding:10px}
+#assalAdsStudio button.as-choice-card{display:flex;align-items:center;gap:11px;flex:none;width:100%;min-height:49px;margin:0;padding:11px;border:1px solid #2c536a;border-radius:12px;background:#112e43;text-align:right;color:#e7f3fc;box-shadow:0 2px 5px #0001}
+#assalAdsStudio .is-templates button.as-choice-card{min-height:64px}
+#assalAdsStudio button.as-choice-card:hover{background:#183c50;border-color:#428299}
+#assalAdsStudio button.as-choice-card[aria-selected=true]{background:linear-gradient(115deg,#113d43,#10473f);border-color:#55cbb5;box-shadow:inset 0 0 0 1px #65d2bb16}
+#assalAdsStudio .as-choice-art{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#17475a;color:#9be6e3;border:1px solid #306e7c}
+#assalAdsStudio .as-choice-art svg{width:19px;height:19px}
+#assalAdsStudio [aria-selected=true] .as-choice-art{background:#1b6158;border-color:#3e9d86;color:#bbffdf}
+#assalAdsStudio .as-choice-copy{display:block;flex:1;min-width:0}
+#assalAdsStudio .as-choice-copy strong{display:block;font-size:12px;font-weight:750;line-height:1.75;overflow-wrap:anywhere;color:#eefbff}
+#assalAdsStudio .as-choice-copy small{display:block;font-size:9px;line-height:1.8;color:#a0becd;margin-top:2px}
+#assalAdsStudio .as-choice-check{display:grid;place-items:center;flex:0 0 20px;width:20px;height:20px;border:1px solid #527588;border-radius:50%;color:transparent;background:#0c2233}
+#assalAdsStudio .as-choice-check svg{width:13px;height:13px;stroke-width:2.5}
+#assalAdsStudio [aria-selected=true] .as-choice-check{background:#73e9c7;border-color:#8ff7d5;color:#07382e}
+#assalAdsStudio .as-choice-note{flex:1;min-width:0;font-size:9px;color:#9ebecd;line-height:1.8}
+#assalAdsStudio .as-choice-empty{padding:20px 5px;text-align:center;color:#b4ccda;font-size:12px}
+@keyframes assalSheetEnter{from{opacity:0;transform:translateY(7px) scale(.99)}to{opacity:1;transform:none}}
+@media(max-width:360px){#assalAdsStudio .as-sheet-layer{padding:12px}#assalAdsStudio .as-sheet-header{padding:13px 12px;gap:8px}#assalAdsStudio .as-sheet-copy h3{font-size:14px}#assalAdsStudio .as-choice-list{padding:10px}#assalAdsStudio .as-choice-card{gap:8px}#assalAdsStudio .as-choice-copy strong{font-size:11px}}
+@media(prefers-reduced-motion:reduce){#assalAdsStudio .as-sheet-panel{animation:none}}
+
+.as-public-notice{position:fixed;top:max(64px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483646;width:max-content;max-width:calc(100vw - 28px);padding:11px 17px;border:1px solid #37778a;border-radius:12px;background:#103247;color:#e4fff7;box-shadow:0 12px 35px #0008;text-align:center;font:600 12px/1.8 "Assal Cairo",Cairo,Tahoma,sans-serif;pointer-events:none}
 </style>
 </head>
 <body>
@@ -23553,33 +23565,189 @@ async function markMessagesSeenForAdmin(requestId, req) {
   if (Object.keys(updates).length) await update(ref(db), updates);
 }
 
-// قفل خلفية الصفحة عند فتح النوافذ
-function syncGlobalModalLock() {
-  const isShown = (selector) => {
-    const el = document.querySelector(selector);
-    if (!el) return false;
-    const style = window.getComputedStyle(el);
-    return (
-      style.display !== "none" &&
-      style.visibility !== "hidden" &&
-      style.opacity !== "0"
-    );
-  };
-
-  const openCustomModal = !!document.querySelector(
-    ".request-modal.show, .request-admin-modal.show, .request-track-modal.show, .stats-modal.show, .customer-profile-modal.show, .customers-admin-modal.show, .customer-blocked-overlay.is-open, .invoice-track-modal.show, .invoice-admin-modal.show, .activation-overlay.show, .activation-overlay.force-show, .swal2-container, #adModal.active, #adOverlay.active, #promoPopup.show, .activation-overlay.is-open, .assal-sub-manager.is-open",
-  );
-  const openSwal = !!document.querySelector(
-    ".swal2-container.swal2-backdrop-show",
-  );
-  const adOpen = isShown("#adModal") || isShown("#adOverlay");
-  const promoOpen = isShown("#promoPopup");
-  const shouldLock = openCustomModal || openSwal || adOpen || promoOpen;
-  document.documentElement.classList.toggle("modal-lock", shouldLock);
-  document.body.classList.toggle("modal-lock", shouldLock);
-}
-
+// قفل موحّد: يتبع النوافذ الفعلية، بما فيها النوافذ الديناميكية والمتداخلة.
+const ASSAL_MODAL_ROOT_SELECTOR = [
+  '.request-modal', '.request-admin-modal', '.request-track-modal', '.stats-modal',
+  '.customer-profile-modal', '.customers-admin-modal', '.customer-blocked-overlay',
+  '.invoice-track-modal', '.invoice-admin-modal', '.activation-overlay',
+  '.assal-sub-manager', '.assal-account-details-overlay', '.assal-voice-overlay',
+  '.assal-space-entry-modal', '.assal-community-modal',
+  '.swal2-container:not(.swal2-toast-shown)',
+  '#assalAdsStudio', '#assalBroadcastOverlay', '#assalRepairWorkspace',
+  '#assalCommunityActionDialog', '#assalLogoutConfirmOverlay',
+  '#assalResultPreviewModal', '#imgPrevOverlay', '#imgFullOverlay',
+  '#newItemsModal', '#offersModal', '#contactModal', '#promoPopup',
+  '#adModal', '#adOverlay', '#overlay',
+  '#assalCommunityMuteConfirmNative', '#assalCommunityConfirmNative', '#assalCommunityPromptNative',
+  '#assalAndroidVerification', '#assalProfileStartupCheck',
+  '[id$="Modal"]', '[id$="Overlay"]', '[id$="Dialog"]'
+].join(',');
+const ASSAL_MODAL_LOCK_TARGET_SELECTOR = ASSAL_MODAL_ROOT_SELECTOR +
+  ',[role="dialog"],[role="alertdialog"],[aria-modal="true"],dialog';
+const assalFrozenBackground = new Map();
+const assalPausedPageAnimations = new Set();
+const assalPausedPageTweens = new Set();
+const assalVisualTimers = new Set();
+let assalActiveModalRoots = [];
+let assalPageIsLocked = false;
+let assalPageScroll = null;
+let assalLastPageFocus = null;
 let globalLockSyncFrame = 0;
+
+// مؤقتات الحركة فقط؛ لا نوقف الاتصال أو حفظ البيانات أو تسجيل الصوت.
+function setAssalVisualTimeout(callback, delay) {
+  const job = { callback, remaining: Math.max(0, Number(delay) || 0), timer: null, started: 0 };
+  assalVisualTimers.add(job);
+  if (!assalPageIsLocked) resumeAssalVisualTimer(job);
+  return job;
+}
+function clearAssalVisualTimeout(job) {
+  if (!job) return;
+  clearTimeout(job.timer);
+  assalVisualTimers.delete(job);
+}
+function resumeAssalVisualTimer(job) {
+  job.started = performance.now();
+  job.timer = setTimeout(() => {
+    assalVisualTimers.delete(job);
+    job.callback();
+  }, job.remaining);
+}
+function syncAssalVisualTimers(locked) {
+  assalVisualTimers.forEach(job => {
+    if (locked) {
+      clearTimeout(job.timer);
+      job.remaining = Math.max(0, job.remaining - (performance.now() - job.started));
+      job.timer = null;
+    } else resumeAssalVisualTimer(job);
+  });
+}
+function assalModalIsRendered(el) {
+  if (!el?.isConnected || !el.getClientRects().length) return false;
+  if (el.closest('.swal2-toast-shown,.swal2-toast')) return false;
+  for (let node = el; node && node !== document.body; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    if (node.hidden || style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
+    const open = node.matches('.show,.is-open,.active,.force-show,.is-visible,dialog[open]');
+    // These windows remain mounted as transparent flex boxes after closing.
+    // Their state, not their layout rectangle, owns the background lock.
+    if (node.matches('.assal-logout-confirm-overlay,.assal-community-action-dialog,.assal-customer-sub-modal,.assal-owner-auth-recovery') && !open) return false;
+    // Decorative backdrops are always aria-hidden, even while their window is open.
+    if (node.getAttribute('aria-hidden') === 'true' && !open && !node.matches('#adOverlay,#overlay,.assal-preview-backdrop')) return false;
+    if (node.tagName === 'DIALOG' && !node.open) return false;
+  }
+  return true;
+}
+function assalModalRoot(el) {
+  const explicit = el.closest(ASSAL_MODAL_ROOT_SELECTOR);
+  if (explicit) return explicit;
+  let root = el;
+  for (let parent = el.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    if (getComputedStyle(parent).position === 'fixed') root = parent;
+  }
+  return root;
+}
+function assalInsideActiveModal(el) {
+  return el instanceof Element && assalActiveModalRoots.some(root => root === el || root.contains(el));
+}
+function assalIsFrozenElement(el) {
+  return el instanceof Element && !!el.closest('[data-assal-bg-frozen]');
+}
+function syncAssalBackgroundAnimations() {
+  assalPausedPageAnimations.forEach(animation => {
+    if (!assalIsFrozenElement(animation.effect?.target)) {
+      if (animation.playState === 'paused') animation.play();
+      assalPausedPageAnimations.delete(animation);
+    }
+  });
+  if (document.getAnimations) document.getAnimations().forEach(animation => {
+    if (animation.playState === 'running' && assalIsFrozenElement(animation.effect?.target)) {
+      animation.pause();
+      assalPausedPageAnimations.add(animation);
+    }
+  });
+  assalPausedPageTweens.forEach(tween => {
+    if (!tween.targets().some(assalIsFrozenElement)) {
+      tween.paused(false);
+      assalPausedPageTweens.delete(tween);
+    }
+  });
+  const timeline = window.gsap?.globalTimeline;
+  if (timeline) timeline.getChildren(true, true, false).forEach(tween => {
+    if (!tween.paused() && tween.isActive() && tween.targets().some(assalIsFrozenElement)) {
+      tween.pause();
+      assalPausedPageTweens.add(tween);
+    }
+  });
+}
+function syncGlobalModalLock() {
+  if (!document.body) return;
+  const roots = new Set();
+  document.querySelectorAll(ASSAL_MODAL_LOCK_TARGET_SELECTOR).forEach(el => {
+    if (assalModalIsRendered(el)) {
+      const root = assalModalRoot(el);
+      if (assalModalIsRendered(root)) roots.add(root);
+    }
+  });
+  assalActiveModalRoots = [...roots].filter(root => ![...roots].some(other => other !== root && other.contains(root)));
+  const shouldLock = assalActiveModalRoots.length > 0;
+  const changed = shouldLock !== assalPageIsLocked;
+  if (shouldLock && changed) assalPageScroll = { x: window.scrollX, y: window.scrollY };
+  assalPageIsLocked = shouldLock;
+  document.documentElement.classList.toggle('modal-lock', shouldLock);
+  document.body.classList.toggle('modal-lock', shouldLock);
+
+  // Freeze only sibling subtrees outside every open window's ancestor path.
+  // Never make a dialog/backdrop inert, even if it is inserted into a frozen branch.
+  const nextFrozen = new Set();
+  if (shouldLock) {
+    const paths = new Set();
+    assalActiveModalRoots.forEach(root => {
+      for (let node = root; node && node !== document.body; node = node.parentElement) paths.add(node);
+    });
+    const visit = parent => {
+      [...parent.children].forEach(child => {
+        if (roots.has(child) || /^(SCRIPT|STYLE|LINK|META|TEMPLATE)$/.test(child.tagName)) return;
+        if (paths.has(child)) visit(child);
+        else nextFrozen.add(child);
+      });
+    };
+    visit(document.body);
+  }
+  assalFrozenBackground.forEach((wasInert, el) => {
+    if (nextFrozen.has(el)) return;
+    el.removeAttribute('data-assal-bg-frozen');
+    if (!wasInert) el.removeAttribute('inert');
+    assalFrozenBackground.delete(el);
+  });
+  nextFrozen.forEach(el => {
+    if (assalFrozenBackground.has(el)) return;
+    assalFrozenBackground.set(el, el.hasAttribute('inert'));
+    el.setAttribute('data-assal-bg-frozen', '');
+    el.setAttribute('inert', '');
+  });
+  syncAssalBackgroundAnimations();
+  if (changed) {
+    syncAssalVisualTimers(shouldLock);
+    if (!shouldLock) {
+      const scroll = assalPageScroll;
+      assalPageScroll = null;
+      if (scroll && (window.scrollX !== scroll.x || window.scrollY !== scroll.y)) {
+        const style = document.documentElement.style;
+        const previous = style.getPropertyValue('scroll-behavior');
+        const priority = style.getPropertyPriority('scroll-behavior');
+        style.setProperty('scroll-behavior', 'auto', 'important');
+        window.scrollTo(scroll.x, scroll.y);
+        if (previous) style.setProperty('scroll-behavior', previous, priority);
+        else style.removeProperty('scroll-behavior');
+      }
+      if (document.activeElement === document.body && assalLastPageFocus?.isConnected && !assalLastPageFocus.closest('[inert]')) {
+        assalLastPageFocus.focus({ preventScroll: true });
+      }
+    }
+    document.dispatchEvent(new CustomEvent('assal:modal-lock', { detail: { locked: shouldLock } }));
+  }
+}
 function scheduleGlobalModalLockSync() {
   if (globalLockSyncFrame) return;
   globalLockSyncFrame = requestAnimationFrame(() => {
@@ -23587,61 +23755,98 @@ function scheduleGlobalModalLockSync() {
     syncGlobalModalLock();
   });
 }
-
-const ASSAL_MODAL_LOCK_TARGET_SELECTOR =
-  ".request-modal, .request-admin-modal, .request-track-modal, .stats-modal, " +
-  ".customer-profile-modal, .customers-admin-modal, .customer-blocked-overlay, " +
-  ".invoice-track-modal, .invoice-admin-modal, .activation-overlay, .swal2-container, " +
-  "#adModal, #adOverlay, #promoPopup, .assal-sub-manager";
 const assalObservedModalLockNodes = new WeakSet();
 const globalLockAttributeObserver = new MutationObserver(scheduleGlobalModalLockSync);
-
+['transitionend', 'transitioncancel'].forEach(type => {
+  document.addEventListener(type, event => {
+    if (assalObservedModalLockNodes.has(event.target) && ['opacity', 'visibility', 'display'].includes(event.propertyName)) scheduleGlobalModalLockSync();
+  }, true);
+});
 function observeModalLockTargets(root) {
   const nodes = [];
-  if (root && root.matches && root.matches(ASSAL_MODAL_LOCK_TARGET_SELECTOR))
-    nodes.push(root);
-  if (root && root.querySelectorAll)
-    root.querySelectorAll(ASSAL_MODAL_LOCK_TARGET_SELECTOR).forEach((el) => nodes.push(el));
-  nodes.forEach((el) => {
-    if (assalObservedModalLockNodes.has(el)) return;
-    assalObservedModalLockNodes.add(el);
-    globalLockAttributeObserver.observe(el, {
-      attributes: true,
-      attributeFilter: ["class", "style"],
-    });
+  if (root?.matches?.(ASSAL_MODAL_LOCK_TARGET_SELECTOR)) nodes.push(root);
+  root?.querySelectorAll?.(ASSAL_MODAL_LOCK_TARGET_SELECTOR).forEach(el => nodes.push(el));
+  nodes.forEach(el => {
+    for (let node = el; node && node !== document.body; node = node.parentElement) {
+      if (assalObservedModalLockNodes.has(node)) continue;
+      assalObservedModalLockNodes.add(node);
+      globalLockAttributeObserver.observe(node, { attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-hidden'] });
+    }
   });
 }
-
-const globalLockObserver = new MutationObserver((mutations) => {
+const globalLockObserver = new MutationObserver(mutations => {
   let needsSync = false;
-  mutations.forEach((mutation) => {
-    mutation.addedNodes.forEach((node) => {
-      if (node && node.nodeType === 1) {
-        observeModalLockTargets(node);
-        if (
-          (node.matches && node.matches(ASSAL_MODAL_LOCK_TARGET_SELECTOR)) ||
-          (node.querySelector && node.querySelector(ASSAL_MODAL_LOCK_TARGET_SELECTOR))
-        ) needsSync = true;
-      }
+  mutations.forEach(mutation => {
+    mutation.addedNodes.forEach(node => {
+      if (node.nodeType !== 1) return;
+      observeModalLockTargets(node);
+      if (assalPageIsLocked || node.matches(ASSAL_MODAL_LOCK_TARGET_SELECTOR) || node.querySelector(ASSAL_MODAL_LOCK_TARGET_SELECTOR)) needsSync = true;
     });
-    mutation.removedNodes.forEach((node) => {
-      if (
-        node && node.nodeType === 1 &&
-        ((node.matches && node.matches(ASSAL_MODAL_LOCK_TARGET_SELECTOR)) ||
-          (node.querySelector && node.querySelector(ASSAL_MODAL_LOCK_TARGET_SELECTOR)))
-      ) needsSync = true;
+    mutation.removedNodes.forEach(node => {
+      if (node.nodeType === 1 && (assalPageIsLocked || node.matches(ASSAL_MODAL_LOCK_TARGET_SELECTOR) || node.querySelector(ASSAL_MODAL_LOCK_TARGET_SELECTOR))) needsSync = true;
     });
   });
   if (needsSync) scheduleGlobalModalLockSync();
 });
 
-document.addEventListener("DOMContentLoaded", () => {
-  if (document.body) {
-    observeModalLockTargets(document.body);
-    globalLockObserver.observe(document.body, { childList: true, subtree: true });
+// Inert handles focus/clicks; this guard also protects older WebViews and scroll edges.
+function assalBlockBackgroundEvent(event) {
+  // Release a closed window before blocking input, even if its observer frame is pending.
+  if (assalPageIsLocked && !assalActiveModalRoots.some(assalModalIsRendered)) syncGlobalModalLock();
+  if (!assalPageIsLocked || assalInsideActiveModal(event.target)) return;
+  if (event.cancelable) event.preventDefault();
+  event.stopImmediatePropagation();
+}
+['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'wheel'].forEach(type =>
+  document.addEventListener(type, assalBlockBackgroundEvent, { capture: true, passive: false })
+);
+document.addEventListener('focusin', event => {
+  if (!assalPageIsLocked) {
+    if (!event.target.closest?.(ASSAL_MODAL_LOCK_TARGET_SELECTOR)) assalLastPageFocus = event.target;
+  } else if (assalIsFrozenElement(event.target)) event.target.blur();
+}, true);
+document.addEventListener('keydown', event => {
+  if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) assalBlockBackgroundEvent(event);
+}, true);
+let assalModalTouch = null;
+document.addEventListener('touchstart', event => {
+  const touch = event.touches[0];
+  assalModalTouch = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  assalBlockBackgroundEvent(event);
+}, { capture: true, passive: false });
+document.addEventListener('touchmove', event => {
+  if (!assalPageIsLocked) return;
+  if (!assalInsideActiveModal(event.target)) return assalBlockBackgroundEvent(event);
+  if (!assalModalTouch || event.touches.length !== 1 || event.target.closest('input[type="range"]')) return;
+  const touch = event.touches[0];
+  const dx = assalModalTouch.x - touch.clientX, dy = assalModalTouch.y - touch.clientY;
+  assalModalTouch = { x: touch.clientX, y: touch.clientY };
+  const vertical = Math.abs(dy) >= Math.abs(dx);
+  const delta = vertical ? dy : dx;
+  if (Math.abs(delta) < 1) return;
+  for (let el = event.target; el instanceof Element && assalInsideActiveModal(el); el = el.parentElement) {
+    const style = getComputedStyle(el);
+    const overflow = vertical ? style.overflowY : style.overflowX;
+    const range = vertical ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+    const position = vertical ? el.scrollTop : Math.abs(el.scrollLeft);
+    if (/(auto|scroll)/.test(overflow) && range > 1) {
+      if (!vertical || (delta < 0 && position > 0) || (delta > 0 && position < range - 1)) return;
+    }
   }
+  if (event.cancelable) event.preventDefault();
+}, { capture: true, passive: false });
+document.addEventListener('touchend', event => {
+  assalModalTouch = null;
+  assalBlockBackgroundEvent(event);
+}, { capture: true, passive: false });
+function initializeAssalModalLock() {
+  observeModalLockTargets(document.body);
+  globalLockObserver.observe(document.body, { childList: true, subtree: true });
   syncGlobalModalLock();
-});
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initializeAssalModalLock, { once: true });
+else initializeAssalModalLock();
+
 
 // منع الإغلاق بالنقر على خلفية النافذة
 function blockModalBackdropDismiss(modal) {
@@ -28748,7 +28953,7 @@ if (requestFloatingBtn && floatingBtn) {
   let showRequest = false;
   setInterval(() => {
     // Batch 4: no layout/style work while the WebView is backgrounded.
-    if (document.hidden) return;
+    if (document.hidden || document.documentElement.classList.contains("modal-lock")) return;
     syncRequestButtonsToNewBtn();
 
     // نفس زر المحادثة صار مركز دخول: مراسلة الإدارة + مجتمع عسل.
@@ -28757,7 +28962,7 @@ if (requestFloatingBtn && floatingBtn) {
 
     if (showRequest) {
       floatingBtn.classList.add("smooth-hide");
-      setTimeout(() => {
+      setAssalVisualTimeout(() => {
         floatingBtn.style.display = "none";
         requestFloatingBtn.style.display = "flex";
         requestFloatingBtn.classList.add("show");
@@ -28768,7 +28973,7 @@ if (requestFloatingBtn && floatingBtn) {
       if (requestAdminFloatingBtn)
         requestAdminFloatingBtn.classList.remove("show");
 
-      setTimeout(() => {
+      setAssalVisualTimeout(() => {
         requestFloatingBtn.style.display = "none";
         if (requestAdminFloatingBtn)
           requestAdminFloatingBtn.style.display = "none";
@@ -29397,24 +29602,24 @@ function triggerAnimation() {
     resultsContainer.style.display === "flex" ||
     searchInput.value.trim().length > 0
   ) {
-    setTimeout(triggerAnimation, 100); // تأخير بسيط جدًا
+    setAssalVisualTimeout(triggerAnimation, 100); // تأخير بسيط جدًا
     return;
   }
 
   // اهتزاز اللوغو
   logo.style.animation = "shake 0.5s ease-in-out";
-  setTimeout(() => {
+  setAssalVisualTimeout(() => {
     logo.style.animation = "none";
   }, 500);
 
   // انفجار اللوغو واختفاءه
-  setTimeout(() => {
+  setAssalVisualTimeout(() => {
     logo.style.animation = "explode 0.5s ease-out";
     logo.style.opacity = "0";
   }, 800);
 
   // عرض الإشعار
-  setTimeout(() => {
+  setAssalVisualTimeout(() => {
     const randomNotification =
       notifications[Math.floor(Math.random() * notifications.length)];
     notificationText.textContent = randomNotification;
@@ -29422,7 +29627,7 @@ function triggerAnimation() {
   }, 1300);
 
   // اختفاء الإشعار بانيميشن GSAP
-  setTimeout(() => {
+  setAssalVisualTimeout(() => {
     notification.classList.remove("show");
     gsap.to(notification, {
       scale: 0.8,
@@ -29437,7 +29642,7 @@ function triggerAnimation() {
   }, 5000);
 
   // إعادة اللوغو من جديد (بدون دوران - يظهر فجأة)
-  setTimeout(() => {
+  setAssalVisualTimeout(() => {
     gsap.set(logo, { scale: 0, opacity: 0 }); // ماكو rotation
     gsap.to(logo, {
       scale: 1,
@@ -29447,7 +29652,7 @@ function triggerAnimation() {
     });
   }, 5800);
 
-  setTimeout(triggerAnimation, 8000);
+  setAssalVisualTimeout(triggerAnimation, 8000);
 }
 try {
   window.triggerAnimation = triggerAnimation;
@@ -40863,11 +41068,154 @@ const AssalAdStudio = (() => {
     }catch(e){renderList();note(errorText(e),true);}finally{setBusy(false);}
   }
   async function edit(id,copy=false){
-    if(busy||!discard())return;setBusy(true);note('جارٍ فتح المسودة…');
+    if(busy||!(await discard()))return;setBusy(true);note('جارٍ فتح المسودة…');
     try{const{f,uid:account}=await auth();const snap=await f.getDocFromServer(f.doc(f.db,'assalAdDrafts',id));sameUser(account);if(!snap.exists())throw Error('المسودة غير موجودة.');editor=sanitize(JSON.parse(snap.data().json));expected=snap.data().rev;dirty=false;if(copy){editor.id=uid();editor.name+=' — نسخة';expected=0;dirty=true;}showEditor();note('');}catch(e){note(errorText(e),true);}finally{setBusy(false);}
   }
   function fresh(){return sanitize({id:uid(),name:'إعلان جديد',type:'poster',posterImage:'',caption:'',audience:'all',frequency:'always',blocks:[]});}
-  function discard(){return !dirty||confirm('عندك تعديلات غير محفوظة. تريد تركها؟');}
+  // All ad-studio choices and confirmations stay inside the application's visual shell.
+  const choiceIcons={
+    chevron:'<path d="m6 9 6 6 6-6"/>',check:'<path d="m5 12 4 4L19 6"/>',
+    search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+    leave:'<path d="M10 4H5v16h5M10 12h11m-4-4 4 4-4 4"/>',
+    trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
+    trophy:'<path d="M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 13v7M8 21h8"/>',
+    moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
+    gift:'<path d="M4 10h16v11H4zM3 6h18v4H3zM12 6v15"/><path d="M12 6H8a2 2 0 1 1 2-2l2 2Zm0 0h4a2 2 0 1 0-2-2l-2 2Z"/>',
+    tag:'<path d="m3 3 8 1 10 10-7 7L4 11 3 3Z"/><circle cx="7.5" cy="7.5" r="1"/>',
+    promote:'<path d="m3 10 14-6v16L3 14v-4ZM7 16l1 5h4l-2-4M21 9v6"/>',
+    phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4M11 19h2"/>',
+    layers:'<path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"/>'
+  };
+  const choiceIcon=name=>name==='image'?POSTER_ICON:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(choiceIcons[name]||choiceIcons.layers)+'</svg>';
+  const templateDetails={
+    barca_supercup:['trophy','قالب تهنئة رياضي'],ramadan_greeting:['moon','ترحيب بشهر رمضان'],
+    ramadan_dua:['moon','أدعية بتبديل تلقائي'],eid_fitr:['gift','تهنئة بمناسبة العيد'],
+    discounts:['tag','عروض وتخفيضات قطع الغيار'],paid_ads:['promote','قالب إعلان للمحل أو الخدمة'],
+    sponsor_iphone_back:['phone','قالب إعلان أظهر الآيفون'],instant_inquiry_feature:['search','تعريف بميزة الاستعلام الفوري'],
+    simi_subscription:['image','صورة إعلان التخفيضات'],simi_subscription_cta:['layers','صورة مع زر الاشتراك']
+  };
+  let sheet=null,sheetState=null,choiceSerial=0;
+  function ensureSheet(){
+    if(sheet)return;
+    sheet=document.createElement('div');sheet.id='adsSheet';sheet.className='as-sheet-layer';sheet.hidden=true;
+    root.append(sheet);
+    sheet.addEventListener('click',e=>{
+      e.stopPropagation();
+      if(e.target===sheet){finishSheet(null);return;}
+      const button=e.target.closest('button');if(!button||button.disabled)return;
+      if(button.hasAttribute('data-sheet-cancel'))finishSheet(null);
+      else if(button.hasAttribute('data-sheet-confirm'))finishSheet(true);
+      else if(button.hasAttribute('data-choice-value'))finishSheet(button.dataset.choiceValue);
+    });
+    sheet.addEventListener('input',e=>{
+      if(e.target.id!=='adsChoiceSearch')return;
+      const q=e.target.value.trim().toLocaleLowerCase();let visible=0;
+      sheet.querySelectorAll('[data-choice-value]').forEach(button=>{
+        button.hidden=!!q&&!button.textContent.toLocaleLowerCase().includes(q);
+        if(!button.hidden)visible++;
+      });
+      sheet.querySelector('.as-choice-empty').hidden=visible>0;
+      resetChoiceTabStop();
+    });
+  }
+  function resetChoiceTabStop(preferred){
+    const options=[...sheet.querySelectorAll('[data-choice-value]')].filter(x=>!x.hidden&&!x.disabled);
+    const active=preferred||options.find(x=>x.getAttribute('aria-selected')==='true')||options[0];
+    options.forEach(x=>x.tabIndex=x===active?0:-1);return options;
+  }
+  function openSheet({kind,title,description,content,footer,symbol,trigger}){
+    if(sheetState||!root||root.hidden||!owner())return Promise.resolve(null);
+    ensureSheet();
+    return new Promise(resolve=>{
+      const main=root.querySelector('.as-panel');
+      sheetState={kind,resolve,trigger:trigger||document.activeElement,main,wasInert:main.hasAttribute('inert'),oldAria:main.getAttribute('aria-hidden')};
+      sheet.innerHTML=`<section class="as-sheet-panel ${kind==='picker'?'as-picker-panel':'as-confirm-panel'}" role="${kind==='picker'?'dialog':'alertdialog'}" aria-modal="true" aria-labelledby="adsSheetTitle" aria-describedby="adsSheetDescription" tabindex="-1">
+        <div class="as-sheet-header"><span class="as-sheet-symbol ${kind==='confirm'?'is-warning':''}">${choiceIcon(symbol||'image')}</span><div class="as-sheet-copy"><h3 id="adsSheetTitle">${esc(title)}</h3><p id="adsSheetDescription">${esc(description)}</p></div><button type="button" class="as-close as-sheet-close" data-sheet-cancel aria-label="إغلاق">${icon('close')}</button></div>
+        ${content}<div class="as-sheet-footer">${footer}</div></section>`;
+      sheet.hidden=false;root.classList.add('has-sheet');main.setAttribute('inert','');main.setAttribute('aria-hidden','true');
+      syncGlobalModalLock();
+      if(kind==='picker'){
+        const options=resetChoiceTabStop();const current=options.find(x=>x.tabIndex===0);
+        (current||sheet.querySelector('.as-sheet-panel')).focus({preventScroll:true});
+        const list=sheet.querySelector('.as-choice-list');
+        if(current&&list){const r=current.getBoundingClientRect(),box=list.getBoundingClientRect();if(r.bottom>box.bottom||r.top<box.top)list.scrollTop+=r.top-box.top-8;}
+      }else sheet.querySelector('.as-sheet-footer [data-sheet-cancel]').focus({preventScroll:true});
+    });
+  }
+  function finishSheet(value,restoreFocus=true){
+    const state=sheetState;if(!state)return;sheetState=null;
+    sheet.hidden=true;root.classList.remove('has-sheet');
+    if(!state.wasInert)state.main.removeAttribute('inert');
+    if(state.oldAria===null)state.main.removeAttribute('aria-hidden');else state.main.setAttribute('aria-hidden',state.oldAria);
+    if(state.trigger?.hasAttribute?.('aria-expanded'))state.trigger.setAttribute('aria-expanded','false');
+    syncGlobalModalLock();
+    if(restoreFocus&&state.trigger?.isConnected&&!root.hidden)state.trigger.focus({preventScroll:true});
+    state.resolve(value);
+  }
+  async function confirmStudio({title,message,accept,cancel='إلغاء',symbol='leave',name=''}){
+    const account=window.assalSecureAuth?.getCurrentUid();
+    const result=await openSheet({kind:'confirm',title,description:'إعلانات البداية · مكتب عسل',symbol,
+      content:`<div class="as-confirm-body">${name?`<div class="as-confirm-name">${POSTER_ICON}<span>${esc(name)}</span></div>`:''}<p>${esc(message)}</p></div>`,
+      footer:`<div class="as-confirm-actions"><button type="button" class="primary" data-sheet-cancel>${esc(cancel)}</button><button type="button" class="as-confirm-danger" data-sheet-confirm>${esc(accept)}</button></div>`});
+    return result===true&&owner()&&!root.hidden&&window.assalSecureAuth?.getCurrentUid()===account;
+  }
+  async function discard(){
+    if(!dirty)return true;
+    return confirmStudio({title:'تترك التعديلات؟',message:'عندك تعديلات غير محفوظة. إذا تطلع هسة، راح تنفقد التعديلات الأخيرة.',accept:'خروج بدون حفظ',cancel:'أكمل التعديل',name:editor?.name||''});
+  }
+  function enhanceChoices(){
+    if(!root)return;
+    root.querySelectorAll('select').forEach(select=>{
+      if(!select.id){const block=select.closest('[data-block]')?.dataset.block;
+        const key=select.dataset.ad?'ad-'+select.dataset.ad:select.dataset.action?'action-'+select.dataset.action:select.dataset.part?'part-'+select.dataset.part:'extra-'+(++choiceSerial);
+        select.id='adsChoice-'+key+(block!==undefined?'-'+block:'');
+      }
+      select.hidden=true;select.tabIndex=-1;select.setAttribute('aria-hidden','true');select.dataset.customChoice='true';
+      let button=select.nextElementSibling;
+      if(!button||button.dataset.selectFor!==select.id){
+        button=document.createElement('button');button.type='button';button.className='as-select-button';button.id=select.id+'Control';button.dataset.selectFor=select.id;
+        button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','adsSheet');select.after(button);
+      }
+      const title=select.closest('.as-field')?.querySelector(':scope > span')?.textContent||'اختر';
+      const value=select.selectedOptions[0]?.textContent||'اختر';
+      button.disabled=select.disabled;button.setAttribute('aria-label',title+': '+value);
+      button.innerHTML=`${select.dataset.ad==='legacy'?'<span class="as-select-art">'+POSTER_ICON+'</span>':''}<span class="as-select-value">${esc(value)}</span><span class="as-select-arrow">${choiceIcon('chevron')}</span>`;
+    });
+  }
+  async function openChoice(select,trigger){
+    if(!select||select.disabled||busy||sheetState)return;
+    const account=window.assalSecureAuth?.getCurrentUid(),id=select.id,isTemplate=select.dataset.ad==='legacy';
+    const title=isTemplate?'تصاميم التطبيق':select.closest('.as-field')?.querySelector(':scope > span')?.textContent||'اختر من القائمة';
+    const rows=[...select.options];const searchable=rows.length>7;
+    trigger.setAttribute('aria-expanded','true');
+    const picked=await openSheet({kind:'picker',title,description:isTemplate?'اختَر التصميم المناسب لإعلانك':'اضغط على الخيار لاعتماده',trigger,
+      content:`${searchable?`<label class="as-choice-search">${choiceIcon('search')}<input id="adsChoiceSearch" type="search" autocomplete="off" placeholder="${isTemplate?'ابحث عن تصميم…':'ابحث في الخيارات…'}" aria-label="${isTemplate?'البحث عن تصميم':'البحث في الخيارات'}"></label>`:''}<div class="as-choice-list ${isTemplate?'is-templates':''}" role="listbox" aria-label="${esc(title)}">${rows.map(option=>{
+        const details=isTemplate?templateDetails[option.value]:null;const selected=option.value===select.value;
+        return `<button type="button" role="option" aria-selected="${selected}" data-choice-value="${esc(option.value)}" ${option.disabled?'disabled':''} tabindex="${selected?'0':'-1'}" class="as-choice-card">${details?`<span class="as-choice-art">${choiceIcon(details[0])}</span>`:''}<span class="as-choice-copy"><strong>${esc(option.textContent)}</strong>${details?`<small>${esc(details[1])}</small>`:''}</span><span class="as-choice-check">${choiceIcon('check')}</span></button>`;
+      }).join('')}<p class="as-choice-empty" role="status" hidden>ماكو خيار يطابق بحثك.</p></div>`,
+      footer:`<span class="as-choice-note">${isTemplate?'اختيار التصميم لا ينشر الإعلان':select.id==='adsRotation'?'تُحفظ طريقة العرض تلقائياً':'يمكنك تغيير الاختيار لاحقاً'}</span><button type="button" data-sheet-cancel>${icon('back')} رجوع</button>`});
+    trigger.setAttribute('aria-expanded','false');
+    if(picked===null||!owner()||root.hidden||window.assalSecureAuth?.getCurrentUid()!==account||!select.isConnected||select.disabled)return;
+    if(picked!==select.value){select.value=picked;select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));}
+    enhanceChoices();document.getElementById(id+'Control')?.focus({preventScroll:true});
+  }
+  function onStudioKeydown(e){
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(sheetState)finishSheet(null);else closeManager();return;}
+    const scope=sheetState?sheet:root;
+    if(sheetState?.kind==='picker'&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
+      const options=resetChoiceTabStop();if(!options.length)return;
+      const current=options.indexOf(document.activeElement);
+      if(current<0&&e.target.id!=='adsChoiceSearch')return;
+      e.preventDefault();const index=e.key==='Home'?0:e.key==='End'?options.length-1:e.key==='ArrowDown'?(current+1)%options.length:(current-1+options.length)%options.length;
+      resetChoiceTabStop(options[index]);options[index].focus({preventScroll:true});options[index].scrollIntoView({block:'nearest'});return;
+    }
+    if(e.key==='Tab'){
+      const els=[...scope.querySelectorAll('button,input,textarea,select,summary,[tabindex="0"]')].filter(x=>!x.disabled&&x.tabIndex>=0&&x.getClientRects().length&&!x.closest('[hidden],[inert]'));
+      const first=els[0],last=els.at(-1);if(!first){e.preventDefault();return;}
+      if(e.shiftKey&&(document.activeElement===first||!els.includes(document.activeElement))){e.preventDefault();last.focus({preventScroll:true});}
+      else if(!e.shiftKey&&(document.activeElement===last||!els.includes(document.activeElement))){e.preventDefault();first.focus({preventScroll:true});}
+    }
+  }
   function setBusy(value){
     busy=value;if(!root)return;root.setAttribute('aria-busy',String(value));
     root.querySelectorAll('button,input,textarea,select').forEach(el=>{
@@ -40875,6 +41223,7 @@ const AssalAdStudio = (() => {
       el.disabled=(value&&!(el.dataset.do==='close'&&loadState==='loading'))||(!verifiedUid&&!safe);
     });
     root.querySelectorAll('[data-toggle]').forEach(el=>{const r=catalog.records.find(r=>r.id===el.dataset.toggle);el.disabled=value||!verifiedUid||!r?.live;});
+    enhanceChoices();
   }
   function mark(){dirty=true;renderPreview();}
   function options(map,value){return Object.entries(map).map(([k,v])=>`<option value="${esc(k)}" ${k===value?'selected':''}>${esc(v)}</option>`).join('');}
@@ -40888,7 +41237,7 @@ const AssalAdStudio = (() => {
   }
   function renderList(){
     if(!root)return;
-    const ready=loadState==='ready';$('Global').checked=ready&&catalog.enabled!==false;$('Rotation').value=catalog.mode||'priority';
+    const ready=loadState==='ready';$('Global').checked=ready&&catalog.enabled!==false;$('Rotation').value=catalog.mode||'priority';enhanceChoices();
     $('GlobalHint').textContent=!ready?(loadState==='error'?'الاتصال غير متاح':'جارٍ الاتصال…'):catalog.enabled===false?'متوقفة حالياً عن جميع الزبائن':'مفعّلة عند فتح التطبيق';
     $('Count').textContent=ready?catalog.records.length:'—';$('New').hidden=!ready||!catalog.records.length;$('DisplayOptions').hidden=!ready;
     if(!ready){$('Cards').innerHTML=loadState==='error'?`<div class="as-empty"><div class="as-empty-art">${icon('refresh')}</div><h3>تعذّر تحميل الإعلانات</h3><p>${esc(loadError)}</p><button data-do="reload">إعادة المحاولة</button></div>`:'<div class="as-loading" role="status"><span class="as-loader" aria-hidden="true"></span>جارٍ تحميل إعلاناتك…</div>';return;}
@@ -40900,7 +41249,7 @@ const AssalAdStudio = (() => {
   }
   function actionFields(a,index){return `<div class="as-action-fields" data-block="${index}">${label('عند الضغط',`<select data-action="type">${options(DEST,a.type)}</select>`)}${a.type==='section'?label('القسم',`<select data-action="section">${options(SECTIONS,a.section)}</select>`):''}${['search','category'].includes(a.type)?label('الصنف',`<select data-action="category">${options(Object.fromEntries(CATS.map(c=>[c,getArabicCategoryLabel(c)])),a.category)}</select>`):''}${['url','whatsapp','phone','copy','search'].includes(a.type)?label(({url:'الرابط الكامل',whatsapp:'رقم واتساب',phone:'رقم الهاتف',copy:'النص المراد نسخه',search:'اسم المادة'})[a.type],`<input data-action="value" value="${esc(a.value)}" maxlength="1500" dir="auto">`):''}${a.type==='whatsapp'?label('رسالة جاهزة',`<textarea data-action="message" maxlength="700">${esc(a.message)}</textarea>`):''}</div>`;}
   function renderBlocks(){
-    $('Blocks').innerHTML=editor.blocks.map((b,i)=>`<section class="as-block" data-block="${i}"><div class="as-block-head"><b>${i+1} · ${{title:'عنوان',text:'نص',image:'صورة',button:'زر',divider:'فاصل',space:'مسافة'}[b.type]}</b><div><button data-move="${i}" data-step="-1" aria-label="تحريك لأعلى" ${i===0?'disabled':''}>↑</button><button data-move="${i}" data-step="1" aria-label="تحريك لأسفل" ${i===editor.blocks.length-1?'disabled':''}>↓</button><button data-remove="${i}" class="danger" aria-label="حذف الجزء">×</button></div></div>${['title','text','button'].includes(b.type)?label(b.type==='button'?'اسم الزر':'المحتوى',`<textarea data-part="text" maxlength="${b.type==='text'?2500:180}" dir="auto">${esc(b.text)}</textarea>`):''}${['title','text'].includes(b.type)?`<div class="as-grid">${label('حجم الخط',`<input data-part="size" type="number" min="11" max="36" value="${b.size}">`)}${label('محاذاة',`<select data-part="align">${options({right:'يمين',center:'وسط',left:'يسار'},b.align)}</select>`)}</div>`:''}${b.type==='image'?`<div class="as-image-input">${b.src?`<img src="${esc(b.src)}" alt="صورة الإعلان">`:''}${label('صورة من الجهاز',`<input type="file" accept="image/jpeg,image/png,image/webp" data-upload="src">`)}${label('أو رابط صورة HTTPS',`<input data-part="src" type="url" value="${b.src.startsWith('data:')?'':esc(b.src)}" placeholder="https://…" dir="ltr">`)}<details><summary>صورة مختلفة للحاسوب · اختياري</summary>${label('رفع صورة الحاسوب',`<input type="file" accept="image/jpeg,image/png,image/webp" data-upload="desktop">`)}${label('أو رابط الصورة',`<input data-part="desktop" type="url" value="${b.desktop.startsWith('data:')?'':esc(b.desktop)}" dir="ltr">`)}${b.desktop?'<span class="as-hint">صورة الحاسوب مضافة</span><button data-clear-desktop="'+i+'">إزالة صورة الحاسوب</button>':''}</details></div>`:''}${['button','image'].includes(b.type)?actionFields(b.action,i):''}</section>`).join('');
+    $('Blocks').innerHTML=editor.blocks.map((b,i)=>`<section class="as-block" data-block="${i}"><div class="as-block-head"><b>${i+1} · ${{title:'عنوان',text:'نص',image:'صورة',button:'زر',divider:'فاصل',space:'مسافة'}[b.type]}</b><div><button data-move="${i}" data-step="-1" aria-label="تحريك لأعلى" ${i===0?'disabled':''}>↑</button><button data-move="${i}" data-step="1" aria-label="تحريك لأسفل" ${i===editor.blocks.length-1?'disabled':''}>↓</button><button data-remove="${i}" class="danger" aria-label="حذف الجزء">×</button></div></div>${['title','text','button'].includes(b.type)?label(b.type==='button'?'اسم الزر':'المحتوى',`<textarea data-part="text" maxlength="${b.type==='text'?2500:180}" dir="auto">${esc(b.text)}</textarea>`):''}${['title','text'].includes(b.type)?`<div class="as-grid">${label('حجم الخط',`<input data-part="size" type="number" min="11" max="36" value="${b.size}">`)}${label('محاذاة',`<select data-part="align">${options({right:'يمين',center:'وسط',left:'يسار'},b.align)}</select>`)}</div>`:''}${b.type==='image'?`<div class="as-image-input">${b.src?`<img src="${esc(b.src)}" alt="صورة الإعلان">`:''}${label('صورة من الجهاز',`<input type="file" accept="image/jpeg,image/png,image/webp" data-upload="src">`)}${label('أو رابط صورة HTTPS',`<input data-part="src" type="url" value="${b.src.startsWith('data:')?'':esc(b.src)}" placeholder="https://…" dir="ltr">`)}<details><summary>صورة مختلفة للحاسوب · اختياري</summary>${label('رفع صورة الحاسوب',`<input type="file" accept="image/jpeg,image/png,image/webp" data-upload="desktop">`)}${label('أو رابط الصورة',`<input data-part="desktop" type="url" value="${b.desktop.startsWith('data:')?'':esc(b.desktop)}" dir="ltr">`)}${b.desktop?'<span class="as-hint">صورة الحاسوب مضافة</span><button data-clear-desktop="'+i+'">إزالة صورة الحاسوب</button>':''}</details></div>`:''}${['button','image'].includes(b.type)?actionFields(b.action,i):''}</section>`).join('');enhanceChoices();
   }
   function showEditor(){
     root.classList.add('is-editor');$('Library').hidden=true;$('Editor').hidden=false;$('EditorFooter').hidden=false;$('EditorName').textContent=editor.name;activeTab='content';$('Heading').textContent=expected?'تعديل الإعلان':'إعلان جديد';$('Extra').open=false;
@@ -41012,30 +41361,32 @@ const AssalAdStudio = (() => {
   <div role="group" aria-label="إجراءات الإعلان" id="adsEditorFooter" class="as-editor-footer" hidden><div class="as-footer-actions"><button id="adsPublish" data-do="publish" class="primary">${icon('publish')} نشر الإعلان</button><button id="adsSave" data-do="save">حفظ مسودة</button></div><small id="adsFooterHint">النشر يُظهر الإعلان للجميع · المسودة محفوظة لك فقط</small></div>
 </section>`;
     document.body.append(root);root.addEventListener('click',onClick);root.addEventListener('input',onInput);root.addEventListener('change',onChange);
-    root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeManager();}if(e.key==='Tab'){const els=[...root.querySelectorAll('button,input,textarea,select,summary,[tabindex="0"]')].filter(x=>!x.disabled&&x.getClientRects().length);const first=els[0],last=els.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}});
+    root.addEventListener('keydown',onStudioKeydown);enhanceChoices();
   }
   async function onClick(e){
+    if(sheetState){e.preventDefault();return;}
     const b=e.target.closest('button');if(!b||b.disabled||(busy&&!(b.dataset.do==='close'&&loadState==='loading')))return;
+    if(b.dataset.selectFor){e.preventDefault();return openChoice(document.getElementById(b.dataset.selectFor),b);}
     if(b.dataset.more){const panel=b.closest('.as-card').querySelector('.as-card-more');panel.hidden=!panel.hidden;b.setAttribute('aria-expanded',String(!panel.hidden));return;}
     if(b.dataset.tab)return switchTab(b.dataset.tab);
     if(b.dataset.view){previewMode=b.dataset.view;renderPreview();return;}
     if(b.dataset.edit)return edit(b.dataset.edit);
     if(b.dataset.copy)return edit(b.dataset.copy,true);
     if(b.dataset.toggle){const r=catalog.records.find(x=>x.id===b.dataset.toggle);return mutate('toggle',{id:r.id,enabled:!r.enabled});}
-    if(b.dataset.delete){if(confirm('حذف الإعلان ومسودته نهائياً؟'))return mutate('delete',{id:b.dataset.delete});return;}
+    if(b.dataset.delete){const record=catalog.records.find(x=>x.id===b.dataset.delete);if(await confirmStudio({title:'حذف الإعلان؟',message:'ينحذف الإعلان ومسودته نهائياً، ويتوقف ظهوره للزبائن.',accept:'حذف الإعلان',symbol:'trash',name:record?.name||''}))return mutate('delete',{id:b.dataset.delete});return;}
     if(b.dataset.add){if(editor.blocks.length>=20)return note('يمكن إضافة 20 جزءاً في الإعلان الواحد.',true);editor.blocks.push({id:uid(),type:b.dataset.add,text:b.dataset.add==='button'?'اعرف أكثر':'',src:'',desktop:'',size:b.dataset.add==='title'?24:15,align:'center',action:action({type:b.dataset.add==='button'?'close':'none'})});renderBlocks();mark();return;}
     if(b.dataset.remove!==undefined){editor.blocks.splice(Number(b.dataset.remove),1);renderBlocks();mark();return;}
     if(b.dataset.move!==undefined){const i=Number(b.dataset.move),j=i+Number(b.dataset.step);if(j>=0&&j<editor.blocks.length)[editor.blocks[i],editor.blocks[j]]=[editor.blocks[j],editor.blocks[i]];renderBlocks();mark();return;}
     if(b.dataset.clearDesktop!==undefined){editor.blocks[Number(b.dataset.clearDesktop)].desktop='';renderBlocks();mark();return;}
     if(b.dataset.preset){Object.assign(editor,({night:{background:'#12232e',foreground:'#f3f6fa',accent:'#9bf2d4',buttonText:'#102f29'},light:{background:'#f2f0e9',foreground:'#182b39',accent:'#234a60',buttonText:'#ffffff'},wine:{background:'#301b28',foreground:'#fff4f4',accent:'#edb9bd',buttonText:'#3b1827'}})[b.dataset.preset]);showEditor();switchTab('style');mark();return;}
-    if(b.dataset.test!==undefined){const a=editor.blocks[Number(b.dataset.test)].action;if(dirty)return note('احفظ المسودة قبل تجربة الوجهة.',true);closeManager(true);return execute(a,()=>{});}
+    if(b.dataset.test!==undefined){const a=editor.blocks[Number(b.dataset.test)].action;if(dirty)return note('احفظ المسودة قبل تجربة الوجهة.',true);await closeManager(true);return execute(a,()=>{});}
     switch(b.dataset.do){
       case 'preview-scroll':previewAd();break;
       case 'close':closeManager();break;
-      case 'reload':if(discard()){showLibrary();load();}break;
-      case 'templates':if(discard()){editor=fresh();editor.type='legacy';editor.name=LEGACY[editor.legacy];expected=0;dirty=true;showEditor();note('');}break;
-      case 'new':if(discard()){editor=fresh();expected=0;dirty=true;showEditor();note('');}break;
-      case 'back':if(discard()){showLibrary();note('');}break;
+      case 'reload':if(await discard()){showLibrary();load();}break;
+      case 'templates':if(await discard()){editor=fresh();editor.type='legacy';editor.name=LEGACY[editor.legacy];expected=0;dirty=true;showEditor();note('');}break;
+      case 'new':if(await discard()){editor=fresh();expected=0;dirty=true;showEditor();note('');}break;
+      case 'back':if(await discard()){showLibrary();note('');}break;
       case 'settings':mutate('settings',{enabled:$('Global').checked,mode:$('Rotation').value});break;
       case 'save':case 'publish':try{const ad=validate(sanitize(editor));mutate(b.dataset.do,{id:ad.id,ad,expected});}catch(err){note(err.message,true);}break;
       case 'legacy-preview':previewAd();break;
@@ -41046,7 +41397,7 @@ const AssalAdStudio = (() => {
     if(!editor||!owner())return;let ad;
     try{ad=validate(sanitize(editor));}catch(e){note(errorText(e),true);return;}
     root.hidden=true;document.body.classList.remove('assal-ads-editing');
-    const restore=()=>{if(owner()){root.hidden=false;document.body.classList.add('assal-ads-editing');root.querySelector('[data-do="preview-scroll"]').focus({preventScroll:true});}};
+    const restore=()=>{if(owner()){root.hidden=false;document.body.classList.add('assal-ads-editing');syncGlobalModalLock();root.querySelector('[data-do="preview-scroll"]').focus({preventScroll:true});}};
     if(ad.type==='legacy')LuxAds.previewByKey(ad.legacy,restore);
     else LuxAds.previewContent((host,shell,close)=>{shell.className=ad.type==='poster'?'ad-shell ad-theme-simi as-poster-shell':'ad-shell as-cloud-shell';renderContent(ad,host,()=>{},window.innerWidth>=768);},restore);
   }
@@ -41061,18 +41412,23 @@ const AssalAdStudio = (() => {
       catch(err){note(errorText(err),true);}finally{t.value='';setBusy(false);}return;
     }
 if(t.dataset.ad==='type'||t.dataset.ad==='legacy'){onInput(e);renderPreview();}if(t.dataset.action==='type'){onInput(e);renderBlocks();}if(t.dataset.upload){const i=Number(t.closest('[data-block]').dataset.block),key=t.dataset.upload,file=t.files[0];if(!file)return;setBusy(true);note('جارٍ تجهيز الصورة…');try{editor.blocks[i][key]=await compress(file);renderBlocks();mark();note('أُضيفت الصورة. احفظ المسودة للاحتفاظ بها.');}catch(err){note(err.message,true);}finally{setBusy(false);}}}
-  function open(){if(!owner())return;ensure();if(!root.hidden)return;focusBefore=document.activeElement;root.hidden=false;document.body.classList.add('assal-ads-editing');root.querySelector('.as-panel').focus({preventScroll:true});if(editor)showEditor();else showLibrary();load();}
-  function closeManager(force=false){if((busy&&loadState!=='loading')||(!force&&!discard()))return;loadEpoch++;if(loadState==='loading')setBusy(false);if(root)root.hidden=true;document.body.classList.remove('assal-ads-editing');if(!force){editor=null;dirty=false;}focusBefore?.focus?.({preventScroll:true});}
+  function open(){if(!owner())return;ensure();if(!root.hidden)return;focusBefore=document.activeElement;root.hidden=false;document.body.classList.add('assal-ads-editing');syncGlobalModalLock();root.querySelector('.as-panel').focus({preventScroll:true});if(editor)showEditor();else showLibrary();load();}
+  async function closeManager(force=false){if((busy&&loadState!=='loading')||(!force&&!(await discard())))return;finishSheet(null,false);loadEpoch++;if(loadState==='loading')setBusy(false);if(root)root.hidden=true;document.body.classList.remove('assal-ads-editing');syncGlobalModalLock();if(!force){editor=null;dirty=false;}focusBefore?.focus?.({preventScroll:true});}
+  function adNotice(message,bad=false){
+    if(typeof showElegantTopToast==='function'){showElegantTopToast(message,bad?'error':'success',2600);return;}
+    if(root&&!root.hidden){note(message,bad);return;}
+    const toast=document.createElement('div');toast.className='as-public-notice';toast.setAttribute('role',bad?'alert':'status');toast.textContent=message;document.body.append(toast);setTimeout(()=>toast.remove(),3000);
+  }
   async function execute(raw,close){const a=action(raw);try{
     if(a.type==='none')return;
-    if(a.type==='copy'){await navigator.clipboard.writeText(a.value);if(typeof showToast==='function')showToast('تم النسخ');else alert('تم النسخ');return;}
+    if(a.type==='copy'){await navigator.clipboard.writeText(a.value);if(typeof showToast==='function')showToast('تم النسخ');else adNotice('تم النسخ');return;}
     if(a.type==='url'){const target=url(a.value);if(!target)throw Error('الرابط غير صالح.');window.open(target,'_blank','noopener,noreferrer');close();return;}
     if(a.type==='whatsapp'){let n=a.value.replace(/[^0-9]/g,'');if(/^07\d{9}$/.test(n))n='964'+n.slice(1);else if(n.startsWith('00'))n=n.slice(2);window.open('https://wa.me/'+n+'?text='+encodeURIComponent(a.message),'_blank','noopener,noreferrer');close();return;}
     if(a.type==='phone'){window.location.href='tel:'+a.value.replace(/[^+0-9]/g,'');close();return;}
     close();if(a.type==='close')return;
     setTimeout(()=>{try{if(a.type==='search'||a.type==='category'){if(isWholesaleMode){isWholesaleMode=false;hideWholesaleSuggestions();const btn=document.getElementById('adminWholesaleBtn');if(btn){btn.classList.remove('is-active');btn.setAttribute('aria-pressed','false');btn.style.background='linear-gradient(45deg, #43cea2, #185a9d)';}}filterCategory(a.category);const input=document.getElementById('searchInput');input.value=a.type==='search'?a.value:'';toggleClearButton();if(a.type==='search')searchItems();else input.focus();return;}
-      const staffOnly=fn=>{if(!isAdminUser())throw Error('هذه الوجهة متاحة للكادر فقط.');return fn();};const routes={repair:()=>window.openAssalRepairWorkspace(),similar:()=>openSimilaritesPage(),offers:()=>openOffersModal(),new:()=>openModal(),shop:()=>openToolsPage(),cart:()=>openCart(),contact:()=>openContactModal(),community:()=>window.openAssalCommunitySpace(),chat:()=>window.openCustomerChatEntryPoint(),subscribe:()=>window.requestAssalCompatSubscription(),availability:()=>document.getElementById(isAdminUser()?'availabilityAdminHeaderBtn':'availabilityUserHeaderBtn')?.click(),invoices:()=>staffOnly(()=>window.openInvoiceAdminModal()),customers:()=>staffOnly(()=>window.openCustomersAdminModal()),stats:()=>{if(!canAccessStats())throw Error('الإحصائيات غير متاحة لهذا الحساب.');window.openStatsModal();},subscriptions:()=>{if(!owner())throw Error('هذه الوجهة للمالك فقط.');window.openCompatSubscriptionManagerModal();}};if(a.type==='section'&&routes[a.section])routes[a.section]();}catch(err){console.warn('Ad destination unavailable',err);alert('تعذّر فتح الوجهة في هذه النسخة من التطبيق.');}},240);
-  }catch(e){alert(e.message||'تعذّر تنفيذ الإجراء.');}}
+      const staffOnly=fn=>{if(!isAdminUser())throw Error('هذه الوجهة متاحة للكادر فقط.');return fn();};const routes={repair:()=>window.openAssalRepairWorkspace(),similar:()=>openSimilaritesPage(),offers:()=>openOffersModal(),new:()=>openModal(),shop:()=>openToolsPage(),cart:()=>openCart(),contact:()=>openContactModal(),community:()=>window.openAssalCommunitySpace(),chat:()=>window.openCustomerChatEntryPoint(),subscribe:()=>window.requestAssalCompatSubscription(),availability:()=>document.getElementById(isAdminUser()?'availabilityAdminHeaderBtn':'availabilityUserHeaderBtn')?.click(),invoices:()=>staffOnly(()=>window.openInvoiceAdminModal()),customers:()=>staffOnly(()=>window.openCustomersAdminModal()),stats:()=>{if(!canAccessStats())throw Error('الإحصائيات غير متاحة لهذا الحساب.');window.openStatsModal();},subscriptions:()=>{if(!owner())throw Error('هذه الوجهة للمالك فقط.');window.openCompatSubscriptionManagerModal();}};if(a.type==='section'&&routes[a.section])routes[a.section]();}catch(err){console.warn('Ad destination unavailable',err);adNotice('تعذّر فتح الوجهة في هذه النسخة من التطبيق.',true);}},240);
+  }catch(e){adNotice(e.message||'تعذّر تنفيذ الإجراء.',true);}}
   function decodeValue(v){if('stringValue'in v)return v.stringValue;if('booleanValue'in v)return v.booleanValue;if('integerValue'in v)return Number(v.integerValue);return null;}
   async function publicGet(collection,id){const c=new AbortController(),t=setTimeout(()=>c.abort(),collection==='assalAdPublished'?8000:4000);try{const r=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/${collection}/${encodeURIComponent(id)}`,{signal:c.signal,cache:'no-store',credentials:'omit'});if(!r.ok)return null;const d=await r.json();return Object.fromEntries(Object.entries(d.fields||{}).map(([k,v])=>[k,decodeValue(v)]));}catch(_){return null;}finally{clearTimeout(t);}}
   function eligible(m,now=Date.now()){
@@ -41109,7 +41465,7 @@ if(t.dataset.ad==='type'||t.dataset.ad==='legacy'){onInput(e);renderPreview();}i
     }
     if(changed)window.dispatchEvent(new Event('assal:header-tools-changed'));
     if(root&&!root.hidden&&(!visible||(verifiedUid&&window.assalSecureAuth?.getCurrentUid()!==verifiedUid))){
-      loadEpoch++;root.hidden=true;editor=null;dirty=false;verifiedUid='';document.body.classList.remove('assal-ads-editing');
+      finishSheet(null,false);loadEpoch++;root.hidden=true;editor=null;dirty=false;verifiedUid='';document.body.classList.remove('assal-ads-editing');syncGlobalModalLock();
     }
   }
   window.addEventListener('assal:header-tools-ready',installButton);
@@ -52098,13 +52454,13 @@ html body footer {
 
   function cycleToLogoutTemporarily() {
     const overlay = document.getElementById(OVERLAY_ID);
-    if (document.hidden) return;
+    if (document.hidden || document.documentElement.classList.contains("modal-lock")) return;
     if (overlay && overlay.classList.contains("show")) return;
 
     setLogoutMode();
 
-    clearTimeout(hideTimeout);
-    hideTimeout = setTimeout(() => {
+    clearAssalVisualTimeout(hideTimeout);
+    hideTimeout = setAssalVisualTimeout(() => {
       setRefreshMode();
     }, 2800);
   }
@@ -52136,8 +52492,11 @@ html body footer {
     }
 
     try {
-      document.documentElement.style.overflow = "hidden";
-      document.body.style.overflow = "hidden";
+      if (typeof syncGlobalModalLock === "function") syncGlobalModalLock();
+      else {
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.overflow = "hidden";
+      }
     } catch (e) {}
   }
 
@@ -52150,7 +52509,7 @@ html body footer {
 
     try {
       if (typeof syncGlobalModalLock === "function") {
-        setTimeout(syncGlobalModalLock, 0);
+        syncGlobalModalLock();
       } else {
         document.documentElement.style.overflow = "";
         document.body.style.overflow = "";
@@ -52208,7 +52567,7 @@ html body footer {
 
     try {
       clearInterval(cycleInterval);
-      clearTimeout(hideTimeout);
+      clearAssalVisualTimeout(hideTimeout);
       clearTimeout(startTimeout);
     } catch (e) {}
 
@@ -52293,7 +52652,7 @@ html body footer {
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
-      clearTimeout(hideTimeout);
+      clearAssalVisualTimeout(hideTimeout);
       setRefreshMode();
     }
   });
@@ -61789,19 +62148,19 @@ window.__ASSAL_STARTUP_OPTIMIZATION__ = {
   function stopOwnerToolCycle() {
     clearInterval(ownerToolCycleInterval);
     clearTimeout(ownerToolShowTimeout);
-    clearTimeout(ownerToolHideTimeout);
+    clearAssalVisualTimeout(ownerToolHideTimeout);
     ownerToolCycleInterval = null;
     ownerToolShowTimeout = null;
     ownerToolHideTimeout = null;
   }
 
   function showSubscriptionsTemporarily() {
-    if (document.hidden || !ownerCanManageSubscriptions()) return;
+    if (document.hidden || document.documentElement.classList.contains("modal-lock") || !ownerCanManageSubscriptions()) return;
     const modal = document.getElementById("assalOwnerSubscriptionManager");
     if (modal && modal.classList.contains("is-open")) return;
     applyOwnerToolMode("subscriptions");
-    clearTimeout(ownerToolHideTimeout);
-    ownerToolHideTimeout = setTimeout(function () {
+    clearAssalVisualTimeout(ownerToolHideTimeout);
+    ownerToolHideTimeout = setAssalVisualTimeout(function () {
       applyOwnerToolMode("performance");
     }, 3200);
   }
@@ -65902,8 +66261,11 @@ html.low-end-device .header-buttons > .assal-static-header-btn{
           '<i class="fa-solid fa-check"></i><span>موافق</span>';
       }
       try {
-        document.documentElement.style.overflow = "hidden";
-        document.body.style.overflow = "hidden";
+        if (typeof syncGlobalModalLock === "function") syncGlobalModalLock();
+        else {
+          document.documentElement.style.overflow = "hidden";
+          document.body.style.overflow = "hidden";
+        }
       } catch (_) {}
       return;
     }
@@ -73126,6 +73488,5 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
 })();
 
 </script>
-
 
 
