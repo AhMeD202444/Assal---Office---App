@@ -1,5 +1,7 @@
 
 
+
+
 <!DOCTYPE html>
 <!-- ===== ASSAL BATCH 3: NATIVE RUNTIME SAFE ===== -->
 <html lang="en">
@@ -2097,18 +2099,29 @@ h1 {
 .assal-voice-overlay {
   position: fixed;
   inset: 0;
-  z-index: 999999;
+  z-index: 2147483002;
   display: none;
   align-items: center;
   justify-content: center;
   padding: 22px;
-  background:
-  radial-gradient(circle at 50% 35%, rgba(0, 214, 255, .16), transparent 34%),
-  rgba(2, 8, 18, .72);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  background: rgba(2, 8, 18, .78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-sizing: border-box;
+  overscroll-behavior: contain;
   opacity: 0;
   transition: opacity .22s ease;
+}
+body.assal-voice-search-open .search-container,
+body.assal-voice-search-open .assal-search-dock-shell,
+body.assal-voice-search-open .assal-search-dock-categories,
+body.assal-voice-search-open .assal-search-dock-veil,
+body.assal-voice-search-open .assal-search-dock-touch-blocker,
+body.assal-voice-search-open #assalLivePriceResults,
+body.assal-voice-search-open #wholesaleSuggestions,
+body.assal-voice-search-open .assal-suggestion-shade {
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 .assal-voice-overlay.is-open {
   display: flex;
@@ -2116,6 +2129,10 @@ h1 {
 }
 .assal-voice-card {
   width: min(92vw, 390px);
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: 32px;
   padding: 24px 20px 20px;
   direction: rtl;
@@ -2132,6 +2149,7 @@ h1 {
   0 0 0 1px rgba(255,255,255,.04);
   position: relative;
   overflow: hidden;
+  overflow-y: auto;
   transform: translateY(12px) scale(.96);
   transition: transform .26s cubic-bezier(.2,.9,.2,1);
 }
@@ -18392,6 +18410,12 @@ body.assal-ads-editing{overflow:hidden!important}
 
         
 
+<div id="results" class="results"></div>
+
+</div>
+
+
+
 <div id="assalVoiceOverlay" class="assal-voice-overlay" aria-hidden="true">
     <div class="assal-voice-card" role="dialog" aria-modal="true" aria-label="نافذة البحث الصوتي">
         <button class="assal-voice-close" type="button" onclick="cancelAssalVoiceSearchModal()" aria-label="إلغاء البحث الصوتي"><i class="fas fa-times"></i></button>
@@ -18414,12 +18438,6 @@ body.assal-ads-editing{overflow:hidden!important}
         </div>
     </div>
 </div>
-
-<div id="results" class="results"></div>
-
-</div>
-
-
 
 <div id="cartModal" class="request-track-modal invoice-track-modal" aria-hidden="true">
   <div class="request-track-shell invoice-track-shell" role="dialog" aria-modal="true" aria-label="سلة المبيعات">
@@ -34483,6 +34501,10 @@ function searchAssalVoiceCurrentCategory(rawVoiceText, options = {}) {
 let assalVoiceModalHideTimer = null;
 let assalVoiceSafetyTimer = null;
 let assalVoiceModalOpen = false;
+let assalVoiceRecognition = null;
+let assalVoiceSession = 0;
+let assalVoiceCancelled = false;
+let assalVoiceResultTimer = null;
 
 function getAssalVoiceEnglishQuery(rawText) {
   try {
@@ -34537,8 +34559,15 @@ function showAssalVoiceModal(mode = "listening", data = {}) {
   const overlay = document.getElementById("assalVoiceOverlay");
   if (!overlay) return;
 
+  const opening = !assalVoiceModalOpen;
+  if (opening) {
+    window.__ASSAL_PREPARE_VOICE_SEARCH__?.();
+    document.getElementById('voiceSearchBtn')?.focus({ preventScroll: true });
+    if (overlay.parentElement !== document.body) document.body.appendChild(overlay);
+  }
   clearTimeout(assalVoiceModalHideTimer);
   assalVoiceModalOpen = true;
+  document.body.classList.add('assal-voice-search-open');
 
   const title = document.getElementById("assalVoiceTitle");
   const subtitle = document.getElementById("assalVoiceSubtitle");
@@ -34548,6 +34577,8 @@ function showAssalVoiceModal(mode = "listening", data = {}) {
   overlay.classList.remove("has-result", "has-error", "is-listening");
   overlay.classList.add("is-open");
   overlay.setAttribute("aria-hidden", "false");
+  syncGlobalModalLock();
+  if (opening) overlay.querySelector('.assal-voice-close')?.focus({ preventScroll: true });
 
   if (mode === "ready") {
     overlay.classList.add("is-listening");
@@ -34626,12 +34657,23 @@ function hideAssalVoiceModal() {
   );
   overlay.setAttribute("aria-hidden", "true");
   assalVoiceModalOpen = false;
+  assalVoiceCancelled = true;
+  ++assalVoiceSession;
+  const recognition = assalVoiceRecognition;
+  assalVoiceRecognition = null;
+  try { recognition?.abort(); } catch (_) {}
+  clearTimeout(assalVoiceResultTimer);
+  document.body.classList.remove('assal-voice-search-open');
+  setAssalVoiceButtonListening(false);
   setAssalVoiceModalLevel(0);
   clearTimeout(assalVoiceModalHideTimer);
   clearTimeout(assalVoiceSafetyTimer);
+  syncGlobalModalLock();
+  document.getElementById('voiceSearchBtn')?.focus({ preventScroll: true });
 }
 
 function cancelAssalVoiceSearchModal() {
+  assalVoiceCancelled = true;
   try {
     if (
       window.Android &&
@@ -34656,6 +34698,8 @@ function updateAssalVoicePartialText(text) {
 }
 
 function handleAssalVoiceSearchText(text) {
+  if (assalVoiceCancelled || !assalVoiceModalOpen) return;
+  const session = assalVoiceSession;
   const value = String(text || "").trim();
   if (!value) {
     showAssalVoiceModal("error", {
@@ -34671,7 +34715,9 @@ function handleAssalVoiceSearchText(text) {
     delay: 720,
   });
 
-  setTimeout(() => {
+  clearTimeout(assalVoiceResultTimer);
+  assalVoiceResultTimer = setTimeout(() => {
+    if (assalVoiceCancelled || session !== assalVoiceSession) return;
     searchAssalVoiceCurrentCategory(value, {
       source: "voice",
       updateInput: true,
@@ -34703,28 +34749,35 @@ window.showAssalVoiceModal = showAssalVoiceModal;
 window.hideAssalVoiceModal = hideAssalVoiceModal;
 window.cancelAssalVoiceSearchModal = cancelAssalVoiceSearchModal;
 window.onAssalNativeVoiceStart = function () {
+  if (assalVoiceCancelled || !assalVoiceModalOpen) return;
   setAssalVoiceButtonListening(true);
   showAssalVoiceModal("listening");
 };
 window.onAssalNativeVoiceReady = function () {
+  if (assalVoiceCancelled || !assalVoiceModalOpen) return;
   setAssalVoiceButtonListening(true);
   showAssalVoiceModal("ready");
 };
 window.onAssalNativeVoiceBegin = function () {
+  if (assalVoiceCancelled || !assalVoiceModalOpen) return;
   setAssalVoiceButtonListening(true);
   showAssalVoiceModal("hearing");
 };
 window.onAssalNativeVoiceLevel = function (level) {
+  if (assalVoiceCancelled || !assalVoiceModalOpen) return;
   setAssalVoiceModalLevel(level);
 };
 window.onAssalNativeVoicePartial = function (text) {
+  if (assalVoiceCancelled || !assalVoiceModalOpen) return;
   showAssalVoiceModal("hearing", { text });
   updateAssalVoicePartialText(text);
 };
 window.onAssalNativeVoiceEnd = function () {
+  if (assalVoiceCancelled || !assalVoiceModalOpen) return;
   showAssalVoiceModal("processing");
 };
 window.onAssalNativeVoiceError = function (message) {
+  if (assalVoiceCancelled || !assalVoiceModalOpen) return;
   showAssalVoiceModal("error", {
     message: message || "ما سمعت الصوت بوضوح، جرّب مرة ثانية.",
   });
@@ -34819,6 +34872,12 @@ async function ensureAssalBrowserMicPermission() {
 }
 
 async function startAssalVoiceSearch() {
+  const session = ++assalVoiceSession;
+  assalVoiceCancelled = false;
+  const previousRecognition = assalVoiceRecognition;
+  assalVoiceRecognition = null;
+  try { previousRecognition?.abort(); } catch (_) {}
+  clearTimeout(assalVoiceResultTimer);
   try {
     clearAssalResultsBeforeVoiceSearch();
     setAssalVoiceButtonListening(true);
@@ -34845,6 +34904,7 @@ async function startAssalVoiceSearch() {
   }
 
   const micPermission = await ensureAssalBrowserMicPermission();
+  if (assalVoiceCancelled || session !== assalVoiceSession) return;
   if (!micPermission.ok) {
     clearTimeout(assalVoiceSafetyTimer);
     setAssalVoiceButtonListening(false);
@@ -34867,14 +34927,17 @@ async function startAssalVoiceSearch() {
   }
 
   const rec = new SpeechRecognition();
+  assalVoiceRecognition = rec;
+  const current = () => !assalVoiceCancelled && session === assalVoiceSession;
   rec.lang = "ar-IQ";
   rec.interimResults = true;
   rec.maxAlternatives = 3;
 
-  rec.onstart = () => showAssalVoiceModal("ready");
-  rec.onspeechstart = () => showAssalVoiceModal("hearing");
-  rec.onspeechend = () => showAssalVoiceModal("processing");
+  rec.onstart = () => { if (current()) showAssalVoiceModal("ready"); };
+  rec.onspeechstart = () => { if (current()) showAssalVoiceModal("hearing"); };
+  rec.onspeechend = () => { if (current()) showAssalVoiceModal("processing"); };
   rec.onresult = (event) => {
+    if (!current()) return;
     let finalText = "";
     let partialText = "";
     for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -34888,6 +34951,7 @@ async function startAssalVoiceSearch() {
     if (finalText) handleAssalVoiceSearchText(finalText);
   };
   rec.onerror = (event) => {
+    if (!current()) return;
     console.warn("Voice recognition error:", event);
     clearTimeout(assalVoiceSafetyTimer);
     setAssalVoiceButtonListening(false);
@@ -34896,6 +34960,8 @@ async function startAssalVoiceSearch() {
     });
   };
   rec.onend = () => {
+    if (!current()) return;
+    if (assalVoiceRecognition === rec) assalVoiceRecognition = null;
     clearTimeout(assalVoiceSafetyTimer);
     setAssalVoiceButtonListening(false);
   };
@@ -34911,6 +34977,11 @@ async function startAssalVoiceSearch() {
     });
   }
 }
+
+document.getElementById('assalVoiceOverlay')?.addEventListener('keydown', event => {
+  if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelAssalVoiceSearchModal(); }
+  if (event.key === 'Tab') { event.preventDefault(); event.currentTarget.querySelector('.assal-voice-close')?.focus({ preventScroll: true }); }
+});
 
 /* ================== /ASSAL Voice Search Engine ================== */
 
@@ -61076,7 +61147,7 @@ html.low-end-device .assal-private-clean-dialog *{
     }
 
     function openDock() {
-      if (state !== IDLE || !isMobile()) return false;
+      if (state !== IDLE || !isMobile() || document.body.classList.contains("assal-voice-search-open")) return false;
 
       const first =
         pendingHomeRect && pendingHomeRect.width && pendingHomeRect.height
@@ -61201,7 +61272,7 @@ html.low-end-device .assal-private-clean-dialog *{
       return true;
     }
 
-    function finalizeClose() {
+    function finalizeClose(immediate = false) {
       clearTimeout(returnTimer);
       returnTimer = null;
       clearTimeout(landingTimer);
@@ -61255,12 +61326,14 @@ html.low-end-device .assal-private-clean-dialog *{
       homeRect = null;
       pendingHomeRect = null;
 
-      requestAnimationFrame(() => {
+      const settleClose = () => {
         dock.classList.remove("assal-search-flight");
         if (veil) veil.classList.remove("is-visible");
         if (touchBlocker) touchBlocker.classList.remove("is-active");
         document.body.classList.remove("assal-search-dock-body");
         state = IDLE;
+        // The typing session has ended: restoring a later modal must not reopen the keyboard.
+        if (typeof assalLastPageFocus !== 'undefined' && assalLastPageFocus === input) assalLastPageFocus = searchButton;
 
         /*
           نعطي WebView فريم إضافي يثبت الشريط الطبيعي أولاً، وبعدها فقط
@@ -61278,7 +61351,9 @@ html.low-end-device .assal-private-clean-dialog *{
             }
           }
         });
-      });
+      };
+      if (immediate) settleClose();
+      else requestAnimationFrame(settleClose);
     }
 
     function closeDock() {
@@ -61368,6 +61443,15 @@ html.low-end-device .assal-private-clean-dialog *{
       }
     }
 
+    window.__ASSAL_PREPARE_VOICE_SEARCH__ = function () {
+      showSelectedAfterClose = null;
+      hideLiveResults();
+      hideWholesaleSuggestions();
+      clearTimeout(viewportTimer);
+      if (state !== IDLE) { state = CLOSING; finalizeClose(true); }
+      if (document.activeElement === input) input.blur();
+    };
+    window.__ASSAL_SEARCH_DOCK_IS_OPEN__ = () => state !== IDLE;
     window.__ASSAL_FINISH_SEARCH_SESSION__ = finishSearchSession;
     window.__ASSAL_CLOSE_SEARCH_DOCK__ = closeDock;
     window.__ASSAL_OPEN_SEARCH_DOCK__ = function () {
@@ -73485,6 +73569,190 @@ if(action==='close')close();else if(action==='refresh')load();else if(action==='
 root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();if(!$('picker').hidden)$('picker').hidden=true;else close();}});
 window.addEventListener('storage',e=>{if(!root.hidden&&(e.key==='device_id'||e.key===storageKey())){requestEpoch++;invalidate();ownerKey=identity();authMode('login');page('auth');status('تغيّرت الجلسة. سجّل الدخول مجدداً.',true);}});
 try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null');if(back&&back.owner===identity()&&Date.now()-back.at<15*60000)setTimeout(()=>window.openAssalRepairWorkspace(),0);}catch(_){}
+})();
+
+</script>
+
+
+
+<script id="assal-step-back-navigation-final">
+(function () {
+  'use strict';
+  if (window.AssalBackNavigation) return;
+  const KEY = '__assalUiBackV1';
+  const token = history.state?.[KEY]?.token || ('assal-' + Date.now().toString(36));
+  const selector = typeof ASSAL_MODAL_LOCK_TARGET_SELECTOR === 'string' ? ASSAL_MODAL_LOCK_TARGET_SELECTOR : '[role="dialog"],[aria-modal="true"]';
+  const visible = el => typeof assalModalIsRendered === 'function' && assalModalIsRendered(el);
+  const stamps = new WeakMap();
+  let previousRoots = new Set(), serial = 0, frame = 0, cleanup = false, leaving = false;
+  let armed = history.state?.[KEY]?.token === token && history.state[KEY].guard === true;
+  let busyUntil = 0;
+
+  function shownButton(scope, query) {
+    return [...scope.querySelectorAll(query)].find(el => visible(el) && !el.closest('[inert]')) || null;
+  }
+  function buttonStep(button, name) {
+    return button ? { name, run() { if (!button.disabled) button.click(); } } : null;
+  }
+  function zOrder(el) {
+    let z = 0;
+    for (let node = el; node && node !== document.body; node = node.parentElement) {
+      const value = Number.parseInt(getComputedStyle(node).zIndex, 10);
+      if (Number.isFinite(value)) z = Math.max(z, value);
+    }
+    return z;
+  }
+  function topWindow() {
+    const found = new Set();
+    document.querySelectorAll(selector).forEach(el => {
+      if (!visible(el)) return;
+      const root = typeof assalModalRoot === 'function' ? assalModalRoot(el) : el;
+      if (visible(root)) found.add(root);
+    });
+    found.forEach(root => { if (!previousRoots.has(root)) stamps.set(root, ++serial); });
+    previousRoots = found;
+    return [...found].filter(root => !root.matches('#adOverlay,#overlay,.assal-preview-backdrop')).sort((a, b) => {
+      if (a.contains(b)) return 1;
+      if (b.contains(a)) return -1;
+      return zOrder(b) - zOrder(a) || (stamps.get(b) || 0) - (stamps.get(a) || 0);
+    })[0] || null;
+  }
+  function inWindow(root) {
+    const step = (query, name) => buttonStep(shownButton(root, query), name || root.id);
+    if (root.id === 'assalVoiceOverlay') return { name: 'voice', run: () => window.cancelAssalVoiceSearchModal?.() };
+    if (root.id === 'assalAdsStudio') {
+      return step('#adsSheet [data-sheet-cancel]', 'ad-choice') ||
+        step('#adsEditor [data-do="back"]', 'ad-editor') || step('[data-do="close"]', 'ad-library');
+    }
+    if (root.matches('.assal-msg') && typeof window.assalMessengerBack === 'function') {
+      const nested = root.querySelector('[data-am="directory"]:not([hidden]),[data-am="dialog"]:not([hidden]),[data-am="imageView"]:not([hidden]),[data-am="menu"]:not([hidden])');
+      if (!nested) {
+        const search = step('[data-action="close-search"]', 'chat-search');
+        if (search) return search;
+      }
+      return { name: 'messenger', run: () => window.assalMessengerBack() };
+    }
+    if (root.id === 'assalRepairWorkspace') {
+      return step('#rs-picker [data-rs="close-picker"]', 'repair-picker') ||
+        step('[data-rs="back"]', 'repair-page') ||
+        step('[data-auth="login"][aria-selected="false"]', 'repair-login') || step('[data-rs="close"]', 'repair');
+    }
+    if (root.id === 'assalLogoutConfirmOverlay') return step('#assalLogoutConfirmCancel', 'logout-cancel');
+    if (root.id === 'adModal') return step('.ad-close', 'announcement');
+    if (root.matches('.swal2-container')) {
+      const cancel = step('.swal2-cancel,.swal2-close', 'dialog-cancel');
+      if (cancel) return cancel;
+      const params = window.Swal?.getParams?.();
+      if (params && params.allowEscapeKey !== false && !window.Swal.isLoading?.()) {
+        return { name: 'dialog-dismiss', run: () => window.Swal.close() };
+      }
+      return null;
+    }
+    // Prefer the screen's existing Back/Cancel control, retaining its validation and cleanup.
+    const back = step('[data-do="back"],[data-action="back"],[data-action="dialog-cancel"],#imgFullBack,.assal-sub-form-back,.assal-sub-filter-close,#rom-cancel', 'window-back');
+    if (back) return back;
+    const cancel = step('[data-sheet-cancel],.swal2-cancel,[id$="Cancel"],[id$="CancelBtn"],[data-action="cancel"]', 'window-cancel');
+    if (cancel) return cancel;
+    const close = step('button[aria-label^="إغلاق"],button[aria-label^="إلغاء"],button[aria-label="Close"],button[aria-label="Back"],[data-do="close"],[data-action="close"],.close-modal-btn,.request-close,.assal-sub-manager-close,#imgPrevClose', 'window-close');
+    if (close) return close;
+    const fallback = [...root.querySelectorAll('button,[role="button"]')].find(button => {
+      if (!visible(button) || button.closest('[inert]')) return false;
+      const handler = button.getAttribute('onclick') || '';
+      const text = button.textContent.trim();
+      return /^\s*(?:return\s+)?(?:close|cancel)[A-Z_\w]*\s*\(/.test(handler) || /^(?:×|✕|إغلاق|الغاء|إلغاء|رجوع)$/.test(text);
+    });
+    return buttonStep(fallback, 'window-close');
+  }
+  function currentStep() {
+    const root = topWindow();
+    // A mandatory screen without a dismissal control must not close anything behind it.
+    if (root) return inWindow(root);
+    if (window.__ASSAL_SEARCH_DOCK_IS_OPEN__?.() || document.body.classList.contains('assal-search-dock-body')) {
+      return { name: 'search-dock', run: () => window.__ASSAL_FINISH_SEARCH_SESSION__?.() };
+    }
+    const tools = document.getElementById('assalHeaderToolsHub');
+    if (tools?.classList.contains('is-open') && window.assalHeaderToolsClose) {
+      return { name: 'tools', run: () => window.assalHeaderToolsClose() };
+    }
+    const results = document.getElementById('results');
+    if (visible(results) && results.children.length && typeof window.clearSearch === 'function') {
+      return { name: 'search-results', run() { window.clearSearch(); window.__ASSAL_FINISH_SEARCH_SESSION__?.(); } };
+    }
+    return null;
+  }
+  function ownsGuard() { return history.state?.[KEY]?.token === token && history.state[KEY].guard === true; }
+  function withState(guard) {
+    const state = history.state && typeof history.state === 'object' ? history.state : {};
+    return { ...state, [KEY]: { token, guard } };
+  }
+  function arm() {
+    if (cleanup || leaving || ownsGuard()) return;
+    try {
+      history.replaceState(withState(false), '', location.href);
+      history.pushState(withState(true), '', location.href);
+      armed = true;
+    } catch (_) { armed = false; }
+  }
+  function refresh() {
+    frame = 0;
+    if (cleanup || leaving) return;
+    if (currentStep()) arm();
+    else if (ownsGuard()) {
+      // Retire the single guard when UI closes by its own button; never build a trail of empty entries.
+      cleanup = true; armed = false;
+      history.back();
+    }
+  }
+  function schedule() {
+    if (!frame && !leaving) frame = requestAnimationFrame(refresh);
+  }
+  function back() {
+    const step = currentStep();
+    if (!step) return false;
+    if (performance.now() < busyUntil) return true;
+    busyUntil = performance.now() + 220;
+    try { step.run(); }
+    finally { schedule(); setTimeout(schedule, 280); }
+    return true;
+  }
+  window.addEventListener('popstate', () => {
+    if (leaving) return;
+    if (cleanup) { cleanup = false; schedule(); return; }
+    if (ownsGuard()) { armed = true; schedule(); return; }
+    const fromUi = armed;
+    armed = false;
+    if (fromUi && currentStep()) {
+      // Re-arm before invoking a possibly asynchronous unsaved-changes confirmation.
+      arm(); back();
+    } else schedule();
+  });
+  document.addEventListener('backbutton', event => {
+    if (back()) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
+  document.addEventListener('keydown', event => {
+    if (['BrowserBack', 'GoBack'].includes(event.key) && back()) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
+  ['click', 'submit', 'focusin'].forEach(type => document.addEventListener(type, schedule, true));
+  document.addEventListener('assal:modal-lock', schedule);
+  window.addEventListener('assalPriceSearchCommit', schedule);
+  window.addEventListener('pagehide', () => { leaving = true; });
+  window.addEventListener('pageshow', () => { leaving = false; schedule(); });
+  const observer = new MutationObserver(changes => {
+    if (changes.some(change => {
+      const node = change.target;
+      if (!(node instanceof Element)) return false;
+      if (node.matches('body,#results,#assalHeaderToolsHub') || node.matches(selector)) return true;
+      if (change.type === 'attributes') return change.attributeName !== 'style' && !!node.closest(selector);
+      if (node.closest(selector) || node.closest('#results')) return true;
+      return [...change.addedNodes, ...change.removedNodes].some(el => el instanceof Element && (el.matches(selector) || el.querySelector(selector)));
+    })) schedule();
+  });
+  observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'open', 'aria-hidden', 'style'] });
+  window.AssalBackNavigation = Object.freeze({ back, refresh: schedule });
+  // Optional host callback. WebView wrappers using canGoBack()/goBack() use the history path above.
+  window.assalHandleBackButton = back;
+  window.onAssalBackPressed = back;
+  schedule();
 })();
 
 </script>
