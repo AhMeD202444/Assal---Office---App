@@ -19932,7 +19932,7 @@ async function queuePushNotificationEvent(eventType, payload = {}) {
 
 async function triggerNotificationQueueProcessing() {
   try {
-    await fetch(
+    const response = await fetch(
       "https://purple-frog-c3b8.ahmed-al-bayatii-90.workers.dev/process-notification-queue-public",
       {
         method: "POST",
@@ -19942,6 +19942,9 @@ async function triggerNotificationQueueProcessing() {
         body: "{}",
       },
     );
+    if (!response.ok) throw new Error(`Notification queue HTTP ${response.status}`);
+    const result = await response.json();
+    if (result?.ok !== true) throw new Error("Notification queue did not confirm processing");
     return true;
   } catch (err) {
     console.error("Failed to trigger notification queue processing:", err);
@@ -20134,257 +20137,28 @@ function getCurrentPushRoleBucket() {
   return getCurrentPushRole() === "admin" ? "admins" : "customers";
 }
 
-async function findBestWebPushTokenForCurrentDevice() {
-  if (!window.firebaseDB || !window.firebaseDB.db) return null;
-  const { db, ref, get } = window.firebaseDB;
-  try {
-    const snap = await get(ref(db, "fcmTokens/web"));
-    if (!snap.exists()) return null;
-    const raw = snap.val() || {};
-    const ua = String(navigator.userAgent || "");
-    const platformHints = [
-      /iphone/i.test(ua) ? "iphone" : "",
-      /android/i.test(ua) ? "android" : "",
-      /ipad/i.test(ua) ? "ipad" : "",
-      /mac/i.test(ua) ? "mac" : "",
-    ].filter(Boolean);
-
-    const rows = Object.entries(raw).map(([key, value]) => ({
-      key,
-      ...(value || {}),
-    }));
-    const scored = rows
-      .map((row) => {
-        let score = 0;
-        const rowUa = String(row.userAgent || "");
-        const rowPlatform = String(row.platform || "").toLowerCase();
-        const rowApp = String(row.app || "");
-        if (rowUa && rowUa === ua) score += 100;
-        else if (rowUa && ua && (rowUa.includes(ua) || ua.includes(rowUa)))
-          score += 60;
-        if (platformHints.some((h) => rowPlatform.includes(h))) score += 20;
-        if (/assal/i.test(rowApp)) score += 15;
-        if (row.updatedAt)
-          score += Math.min(10, Number(String(row.updatedAt).slice(-2)) || 0);
-        return { ...row, _score: score };
-      })
-      .filter((row) => row.token);
-
-    scored.sort((a, b) => {
-      const scoreDiff = (b._score || 0) - (a._score || 0);
-      if (scoreDiff !== 0) return scoreDiff;
-      return (
-        Number(b.updatedAt || b.createdAt || 0) -
-        Number(a.updatedAt || a.createdAt || 0)
-      );
-    });
-
-    return scored[0] || null;
-  } catch (err) {
-    console.error("Failed to inspect fcmTokens/web:", err);
-    return null;
-  }
-}
-
-async function getExistingPushBinding(deviceId, roleBucket) {
-  if (!window.firebaseDB || !window.firebaseDB.db) return null;
-  const { db, ref, get } = window.firebaseDB;
-  try {
-    const snap = await get(
-      ref(db, `fcmTokens/byRole/${roleBucket}/${deviceId}`),
-    );
-    return snap.exists() ? snap.val() || null : null;
-  } catch (err) {
-    console.error("Failed to read existing push binding:", err);
-    return null;
-  }
-}
-
+// Native tokens are owned by the Android FCM service, never by the WebView.
+// Preserve the public legacy function as a safe compatibility entry point.
 async function saveNativePushToken(token, extra = {}) {
-  if (!window.firebaseDB || !window.firebaseDB.db)
-    return { ok: false, reason: "firebase-not-ready" };
-  const cleanToken = String(token || "").trim();
-  if (!cleanToken) return { ok: false, reason: "empty-token" };
-
-  const { db, ref, set, update, get } = window.firebaseDB;
-  const role = String(extra.role || getCurrentPushRole() || "customer");
-  const roleBucket = role === "admin" ? "admins" : "customers";
-  const deviceId = String(
-    extra.deviceId || getCurrentPushDeviceId() || "",
-  ).trim();
-  const now = Date.now();
-  const existing = await getExistingPushBinding(deviceId, roleBucket);
-  const tokenKey = normalizeTokenKey(cleanToken);
-
-  const payload = {
-    ...(existing || {}),
-    deviceId,
-    role,
-    roleBucket,
-    permission: "granted",
-    app: String(extra.app || existing?.app || document.title || "Assal App"),
-    platform: String(extra.platform || existing?.platform || "Android"),
-    language: String(
-      extra.language || existing?.language || navigator.language || "ar",
-    ),
-    userAgent: String(
-      extra.userAgent || existing?.userAgent || navigator.userAgent || "",
-    ),
-    token: cleanToken,
-    tokenKey,
-    createdAt: Number(existing?.createdAt || now),
-    updatedAt: now,
-    source: "native-app",
-  };
-
-  try {
-    const updates = {
-      [`devices/${deviceId}/pushRole`]: role,
-      [`devices/${deviceId}/pushPermission`]: "granted",
-      [`devices/${deviceId}/pushTokenKey`]: tokenKey,
-      [`devices/${deviceId}/pushUpdatedAt`]: now,
-      [`devices/${deviceId}/pushPlatform`]: payload.platform,
-      [`devices/${deviceId}/pushSource`]: "native-app",
-      [`fcmTokens/all/${tokenKey}`]: payload,
-      [`fcmTokens/native/${deviceId}`]: payload,
-    };
-
-    await update(ref(db), updates);
-    await set(ref(db, `fcmTokens/byRole/${roleBucket}/${deviceId}`), payload);
-
-    try {
-      const otherRoleBucket = roleBucket === "admins" ? "customers" : "admins";
-      const otherSnap = await get(
-        ref(db, `fcmTokens/byRole/${otherRoleBucket}/${deviceId}`),
-      );
-      if (otherSnap.exists()) {
-        const { remove } = window.firebaseDB;
-        await remove(
-          ref(db, `fcmTokens/byRole/${otherRoleBucket}/${deviceId}`),
-        );
-      }
-    } catch (_) {}
-
-    try {
-      localStorage.setItem("assal_native_push_token", cleanToken);
-    } catch (_) {}
-    return { ok: true, payload };
-  } catch (err) {
-    console.error("Failed to save native push token:", err);
-    return { ok: false, reason: err?.message || String(err) };
-  }
+  if (!isAssalProbablyNativeAndroidApp())
+    return { ok: false, reason: "native-token-requires-native-app" };
+  const result = window.syncDeviceContextToNative?.();
+  return { ok: false, requested: !!result?.ok, reason: "native-sync-requested" };
 }
 
 async function syncCurrentPushRegistration() {
+  if (isAssalProbablyNativeAndroidApp()) {
+    const result = window.syncDeviceContextToNative?.();
+    // Request accepted by bridge is not confirmation of a server write.
+    return { ok: false, requested: !!result?.ok, reason: "native-sync-requested" };
+  }
   if (!window.firebaseDB || !window.firebaseDB.db)
     return { ok: false, reason: "firebase-not-ready" };
-  const { db, ref, set, update } = window.firebaseDB;
   const permission = await requestNativeNotificationPermission();
-  const role = getCurrentPushRole();
-  const roleBucket = getCurrentPushRoleBucket();
-  const deviceId = getCurrentPushDeviceId();
-  const now = Date.now();
   const webToken = await getAssalWebPushToken(permission);
-  if (webToken) {
-    try {
-      await saveAssalWebPushToken(webToken, permission);
-    } catch (err) {
-      console.error("Failed to save live web push token:", err);
-    }
-  }
-  const tokenRow = webToken
-    ? {
-        token: webToken,
-        key: normalizeTokenKey(webToken),
-        platform: buildAssalWebPushPlatform(),
-        app: document.title || "Assal App",
-        language: navigator.language || "ar",
-        updatedAt: now,
-        createdAt: now,
-      }
-    : await findBestWebPushTokenForCurrentDevice();
-  const existingBinding = await getExistingPushBinding(deviceId, roleBucket);
-
-  if (existingBinding?.source === "native-app" && existingBinding?.token) {
-    const nativePayload = {
-      ...existingBinding,
-      role,
-      roleBucket,
-      deviceId,
-      updatedAt: now,
-    };
-    try {
-      await update(ref(db), {
-        [`devices/${deviceId}/pushRole`]: role,
-        [`devices/${deviceId}/pushPermission`]: permission,
-        [`devices/${deviceId}/pushTokenKey`]: nativePayload.tokenKey || "",
-        [`devices/${deviceId}/pushUpdatedAt`]: now,
-        [`devices/${deviceId}/pushPlatform`]:
-          nativePayload.platform || "Android",
-        [`devices/${deviceId}/pushSource`]: "native-app",
-      });
-      await set(
-        ref(db, `fcmTokens/byRole/${roleBucket}/${deviceId}`),
-        nativePayload,
-      );
-      return {
-        ok: true,
-        payload: nativePayload,
-        preservedNative: true,
-      };
-    } catch (err) {
-      console.error("Failed to preserve native push binding:", err);
-    }
-  }
-
-  const payload = {
-    deviceId,
-    role,
-    roleBucket,
-    permission,
-    app: tokenRow?.app || document.title || "Assal App",
-    platform: tokenRow?.platform || navigator.platform || "unknown",
-    language: tokenRow?.language || navigator.language || "ar",
-    userAgent: String(navigator.userAgent || ""),
-    token: tokenRow?.token || "",
-    tokenKey: tokenRow?.key || "",
-    createdAt: tokenRow?.createdAt || now,
-    updatedAt: now,
-    source: "web-app",
-  };
-
-  try {
-    await update(ref(db), {
-      [`devices/${deviceId}/pushRole`]: role,
-      [`devices/${deviceId}/pushPermission`]: permission,
-      [`devices/${deviceId}/pushTokenKey`]: payload.tokenKey || "",
-      [`devices/${deviceId}/pushUpdatedAt`]: now,
-      [`devices/${deviceId}/pushPlatform`]: payload.platform || "unknown",
-      [`devices/${deviceId}/pushSource`]: payload.source,
-    });
-
-    await set(ref(db, `fcmTokens/byRole/${roleBucket}/${deviceId}`), payload);
-
-    if (payload.tokenKey) {
-      await update(ref(db), {
-        [`fcmTokens/all/${payload.tokenKey}/deviceId`]: deviceId,
-        [`fcmTokens/all/${payload.tokenKey}/role`]: role,
-        [`fcmTokens/all/${payload.tokenKey}/roleBucket`]: roleBucket,
-        [`fcmTokens/all/${payload.tokenKey}/updatedAt`]: now,
-        [`fcmTokens/all/${payload.tokenKey}/source`]: "web-app",
-        [`fcmTokens/web/${payload.tokenKey}/deviceId`]: deviceId,
-        [`fcmTokens/web/${payload.tokenKey}/role`]: role,
-        [`fcmTokens/web/${payload.tokenKey}/roleBucket`]: roleBucket,
-        [`fcmTokens/web/${payload.tokenKey}/updatedAt`]: now,
-        [`fcmTokens/web/${payload.tokenKey}/source`]: "web-app",
-      });
-    }
-
-    return { ok: true, payload };
-  } catch (err) {
-    console.error("Failed to sync push registration:", err);
-    return { ok: false, reason: err?.message || String(err) };
-  }
+  if (!webToken) return { ok: false, permission, reason: "no-live-web-token" };
+  // The existing web/PWA writer uses only the web byRole path.
+  return await saveAssalWebPushToken(webToken, permission);
 }
 
 window.syncDeviceContextToNative = function () {
@@ -20404,6 +20178,9 @@ window.syncDeviceContextToNative = function () {
           : "customer") || "customer",
     ).trim();
     if (!deviceId) return { ok: false, reason: "missing-device-id" };
+    if (!window.Android || typeof window.Android.saveDeviceContext !== "function" ||
+        typeof window.Android.syncNativeTokenNow !== "function")
+      return { ok: false, reason: "native-bridge-unavailable" };
 
     if (
       window.Android &&
@@ -20438,23 +20215,10 @@ window.initPushNotifications = async function () {
   try {
     window.syncDeviceContextToNative?.();
   } catch (_) {}
-  const nativeToken = (() => {
-    try {
-      return localStorage.getItem("assal_native_push_token") || "";
-    } catch (_) {
-      return "";
-    }
-  })();
-  if (nativeToken) {
-    try {
-      await saveNativePushToken(nativeToken);
-    } catch (err) {
-      console.error("Failed to sync cached native token:", err);
-    }
-  }
   return await syncCurrentPushRegistration();
 };
 window.showPushPermissionPrompt = async function () {
+  if (isAssalProbablyNativeAndroidApp()) return await syncCurrentPushRegistration();
   try {
     window.syncDeviceContextToNative?.();
   } catch (_) {}
@@ -20534,6 +20298,7 @@ window.addEventListener("load", () => {
 
 (async function setupAssalForegroundWebPush() {
   try {
+    if (isAssalProbablyNativeAndroidApp()) return;
     if (!(await isAssalWebPushSupported())) return;
     assalMessagingInstance = assalMessagingInstance || getMessaging(app);
     onMessage(assalMessagingInstance, (payload) => {
