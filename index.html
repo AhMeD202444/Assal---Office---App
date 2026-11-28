@@ -73794,19 +73794,44 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
  let detailId='',detailEpoch=0,detailAbort=null,versionEpoch=0,versionAbort=null,offerTimer=0;
  const cap=()=>window.__ASSAL_STAFF_BRIDGE_CAPABILITY__||'';
  function snapshot(){try{const a=window.Android;if(!cap()||typeof a?.assalPushHealthSnapshot!=='function')return null;return JSON.parse(a.assalPushHealthSnapshot(cap())||'null');}catch(_){return null;}}
+ function healthError(code){const error=new Error(code);error.healthCode=code;return error;}
+ function healthErrorText(error){
+   const code=error?.healthCode||((error?.name==='AbortError')?'TIMEOUT':'NETWORK');
+   const messages={AUTH_READY:'تعذّر تجهيز جلسة المالك.',AUTH_REQUIRED:'سجّل دخول المالك الرئيسي مجدداً.',AUTH_CHANGED:'تغيّر الحساب. افتح النافذة مجدداً.',AUTH_TOKEN:'تعذّر تجديد جلسة المالك.',HTTP_401:'انتهت جلسة المالك. أعد تسجيل الدخول.',HTTP_403:'تعذّر التحقق من صلاحية المالك.',HTTP_404:'خدمة التشخيص غير متاحة في الوركر.',HTTP_503:'خدمة التشخيص غير متاحة مؤقتاً.',TIMEOUT:'انتهت مهلة جلب التشخيص.',NETWORK:'تعذّر الاتصال بخدمة التشخيص.',RESPONSE:'استجابة التشخيص غير صالحة.'};
+   return (messages[code]||'تعذّر جلب البيانات.')+' ('+code+')';
+ }
  async function request(body,controller){
-   const user=typeof assalOfficeAuth!=='undefined'?assalOfficeAuth.currentUser:null;
-   if(!owner()||!user)throw Error('سجّل دخول المالك الرئيسي مجدداً.');
+   // assalOfficeAuth is module-scoped; use the existing secure public bridge.
+   const auth=window.assalSecureAuth;
+   if(!owner())throw healthError('AUTH_REQUIRED');
+   if(typeof auth?.waitUntilReady!=='function'||typeof auth?.getCurrentUser!=='function'||typeof auth?.getCurrentUid!=='function')throw healthError('AUTH_READY');
    const timeout=setTimeout(()=>controller.abort(),20000);
-   try{const token=await user.getIdToken();const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(body),signal:controller.signal,cache:'no-store'});const data=await res.json();if(!res.ok||!data.ok)throw Error('تعذّر جلب البيانات');if(!owner()||assalOfficeAuth.currentUser?.uid!==user.uid)throw Error('تغيّر الحساب');return data;}finally{clearTimeout(timeout);}
+   try{
+     try{await auth.waitUntilReady();}catch(_){throw healthError('AUTH_READY');}
+     if(controller.signal.aborted)throw healthError('TIMEOUT');
+     const user=auth.getCurrentUser();
+     if(!owner()||!user||!user.uid)throw healthError('AUTH_REQUIRED');
+     const uid=user.uid;
+     const sameUser=()=>owner()&&auth.getCurrentUid()===uid;
+     let token;try{token=await user.getIdToken();}catch(_){throw healthError('AUTH_TOKEN');}
+     if(controller.signal.aborted)throw healthError('TIMEOUT');
+     if(!sameUser())throw healthError('AUTH_CHANGED');
+     const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(body),signal:controller.signal,cache:'no-store'});
+     if(!sameUser())throw healthError('AUTH_CHANGED');
+     if(!res.ok)throw healthError('HTTP_'+res.status);
+     let data;try{data=await res.json();}catch(_){throw healthError('RESPONSE');}
+     if(!data?.ok||(body.action==='device'&&(!data.device||typeof data.device.registered!=='boolean'))||(body.action==='versions'&&!Array.isArray(data.versions)))throw healthError('RESPONSE');
+     if(!sameUser())throw healthError('AUTH_CHANGED');
+     return data;
+   }finally{clearTimeout(timeout);}
  }
  const stamp=n=>Number.isFinite(n)&&n>0?new Date(n).toLocaleString('ar-IQ'):'غير متاح';
  function note(el,text){const node=document.createElement('small');node.textContent=text;el.appendChild(node);}
  function fields(el,rows){const dl=document.createElement('dl');for(const [label,value,tone] of rows){const line=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;if(tone)dd.className=tone;line.append(dt,dd);dl.append(line);}el.replaceChildren(dl);}
  const tri=(v,yes,no)=>v===true?yes:v===false?no:'غير متاح';
  function drawDevice(el,d,multiple){
-   if(!d.registered){el.textContent='لا يوجد تسجيل أندرويد مطابق حالياً.';note(el,'قد يستخدم الزبون المتصفح، أو لم يسجل الجهاز توكنه. لا يعني هذا أن جميع إشعاراته متوقفة.');return;}
-   const current=snapshot();const version=d.versionCode?(d.versionName||'إصدار')+' ('+d.versionCode+')':'غير متاح';
+   if(!d.registered){fields(el,[['الإصدار المثبت','غير مُبلّغ'],['تسجيل توكن الأندرويد','لا يوجد تسجيل مطابق']]);note(el,'قد يستخدم الزبون المتصفح، أو لم يسجل الجهاز توكنه. لا يعني هذا أن جميع إشعاراته متوقفة.');return;}
+   const current=snapshot();const version=d.versionCode?(d.versionName||'إصدار')+' ('+d.versionCode+')':'غير مُبلّغ';
    const comparison=d.versionCode&&current?.versionCode?(d.versionCode===current.versionCode?' · نفس إصدارك':d.versionCode<current.versionCode?' · أقدم من إصدارك':' · أحدث من إصدارك'):'';
    const channel={enabled:'مفعّلة',blocked:'محظورة',not_created:'لم تُنشأ بعد',not_required:'غير مطلوبة'}[d.channel]||'غير متاح';
    fields(el,[['تسجيل توكن الأندرويد','موجود (غير مؤكد الصلاحية)','is-ok'],['آخر تسجيل للتوكن',stamp(d.tokenUpdatedAt)],['الإصدار المثبت',version+comparison],['Android API',d.androidApi?String(d.androidApi):'غير متاح'],['صلاحية الإشعارات',tri(d.permissionGranted,'مسموحة','غير مسموحة'),d.permissionGranted===false?'is-warn':''],['الإشعارات بالتطبيق',tri(d.notificationsEnabled,'مفعّلة','متوقفة'),d.notificationsEnabled===false?'is-warn':''],['قناة الإشعارات',channel,d.channel==='blocked'?'is-warn':''],['تحسين البطارية',tri(d.batteryExempt,'مستثنى','تحسين اعتيادي')],['تقييد الخلفية',tri(d.backgroundRestricted,'مقيّد','لا يوجد تقييد مُبلّغ'),d.backgroundRestricted===true?'is-warn':''],['آخر فحص للهاتف',stamp(d.checkedAt)],['آخر نشر إشعار مُبلّغ',stamp(d.lastPostedAt)]]);
@@ -73817,13 +73842,13 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
    const el=by('assalPushHealthBody'),btn=by('assalPushHealthRefresh'),id=detailId,epoch=++detailEpoch;
    detailAbort?.abort();if(!id||!owner()||!el)return;const controller=new AbortController();detailAbort=controller;
    btn.disabled=true;el.textContent='جارٍ جلب تشخيص الجهاز…';
-   try{const r=await request({action:'device',deviceId:id},controller);if(epoch===detailEpoch&&detailId===id&&owner())drawDevice(el,r.device,r.multipleRecords);}catch(_){if(epoch===detailEpoch)el.textContent='تعذّر جلب التشخيص. اضغط تحديث للمحاولة مجدداً.';}finally{if(epoch===detailEpoch)btn.disabled=false;}
+   try{const r=await request({action:'device',deviceId:id},controller);if(epoch===detailEpoch&&detailId===id&&owner())drawDevice(el,r.device,r.multipleRecords);}catch(error){if(epoch===detailEpoch&&owner())el.textContent=healthErrorText(error)+' اضغط تحديث للمحاولة مجدداً.';}finally{if(epoch===detailEpoch)btn.disabled=false;}
  }
  window.assalPushHealthOpen=function(id){window.assalPushHealthClose();const panel=by('assalPushHealthDetails');if(!panel||!owner()||!id)return;detailId=String(id);panel.hidden=false;loadDetail();};
  window.assalPushHealthClose=function(){detailEpoch++;detailAbort?.abort();detailId='';const panel=by('assalPushHealthDetails');if(panel)panel.hidden=true;const btn=by('assalPushHealthRefresh');if(btn)btn.disabled=false;};
  function closeVersions(){versionEpoch++;versionAbort?.abort();const btn=by('assalPushVersionsButton'),el=by('assalPushVersionsBody');if(btn){btn.disabled=false;btn.setAttribute('aria-expanded','false');}if(el){el.hidden=true;el.replaceChildren();}}
  async function versions(){const btn=by('assalPushVersionsButton'),el=by('assalPushVersionsBody');if(!owner()||!btn||!el)return;if(!el.hidden){closeVersions();return;}const epoch=++versionEpoch;versionAbort?.abort();const controller=new AbortController();versionAbort=controller;el.hidden=false;btn.setAttribute('aria-expanded','true');el.textContent='جارٍ جلب إصدارات الزبائن…';
-   try{const r=await request({action:'versions'},controller);if(epoch!==versionEpoch||!owner())return;const rows=[['تسجيلات أندرويد للزبائن',String(r.registered)],['إصدار غير مُبلّغ',String(r.unknown)]];const current=snapshot();if(current?.versionCode){const equal=r.versions.filter(v=>v.versionCode===current.versionCode).reduce((n,v)=>n+v.count,0),older=r.versions.filter(v=>v.versionCode<current.versionCode).reduce((n,v)=>n+v.count,0),newer=r.versions.filter(v=>v.versionCode>current.versionCode).reduce((n,v)=>n+v.count,0);rows.push(['نفس إصدارك ('+current.versionCode+')',String(equal),'is-ok'],['أقدم من إصدارك (مؤكد)',String(older)],['أحدث من إصدارك',String(newer)]);}for(const v of r.versions)rows.push([(v.versionName||'إصدار')+' ('+v.versionCode+')',String(v.count)]);fields(el,rows);note(el,'حسب سجلات الأندرويد للزبائن فقط، لا يشمل المتصفح أو الزبائن بلا توكن. الإصدارات غير المُبلّغة لا تُحسب قديمة.');}catch(_){if(epoch===versionEpoch)el.textContent='تعذّر جلب الإصدارات. أغلق القسم وافتحه للمحاولة.';}
+   try{const r=await request({action:'versions'},controller);if(epoch!==versionEpoch||!owner())return;const rows=[['تسجيلات أندرويد للزبائن',String(r.registered)],['إصدار غير مُبلّغ',String(r.unknown)]];const current=snapshot();if(current?.versionCode){const equal=r.versions.filter(v=>v.versionCode===current.versionCode).reduce((n,v)=>n+v.count,0),older=r.versions.filter(v=>v.versionCode<current.versionCode).reduce((n,v)=>n+v.count,0),newer=r.versions.filter(v=>v.versionCode>current.versionCode).reduce((n,v)=>n+v.count,0);rows.push(['نفس إصدارك ('+current.versionCode+')',String(equal),'is-ok'],['أقدم من إصدارك (مؤكد)',String(older)],['أحدث من إصدارك',String(newer)]);}for(const v of r.versions)rows.push([(v.versionName||'إصدار')+' ('+v.versionCode+')',String(v.count)]);fields(el,rows);note(el,'حسب سجلات الأندرويد للزبائن فقط، لا يشمل المتصفح أو الزبائن بلا توكن. الإصدارات غير المُبلّغة لا تُحسب قديمة.');}catch(error){if(epoch===versionEpoch&&owner())el.textContent=healthErrorText(error)+' أغلق القسم وافتحه للمحاولة.';}
  }
  function directoryState(){const panel=by('assalPushVersionPanel'),root=by('customersAdminModal');if(!panel||!root)return;const shown=root.classList.contains('show')&&owner();panel.hidden=!shown;if(!shown)closeVersions();}
  function offer(){clearTimeout(offerTimer);offerTimer=setTimeout(()=>{try{if(document.hidden||!cap()||typeof window.Android?.assalOfferPushHealth!=='function')return;if(typeof ASSAL_MODAL_LOCK_TARGET_SELECTOR==='undefined'||typeof assalModalIsRendered!=='function')return;if([...document.querySelectorAll(ASSAL_MODAL_LOCK_TARGET_SELECTOR)].some(assalModalIsRendered))return;if(document.activeElement?.matches('input,textarea,[contenteditable=true]')||document.body.classList.contains('assal-search-dock-body'))return;window.Android.assalOfferPushHealth(cap());}catch(_){}},5000);}
