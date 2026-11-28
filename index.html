@@ -1,7 +1,5 @@
 
 
-
-
 <!DOCTYPE html>
 <!-- ===== ASSAL BATCH 3: NATIVE RUNTIME SAFE ===== -->
 <html lang="en">
@@ -73627,6 +73625,9 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
   let previousRoots = new Set(), serial = 0, frame = 0, cleanup = false, leaving = false;
   let armed = history.state?.[KEY]?.token === token && history.state[KEY].guard === true;
   let busyUntil = 0;
+  // Only the new Android host opts in. Older APKs and browsers retain history navigation.
+  let nativeMode = false;
+  try { nativeMode = window.Android?.assalUsesNativeBackV2?.() === true; } catch (_) {}
 
   function shownButton(scope, query) {
     return [...scope.querySelectorAll(query)].find(el => visible(el) && !el.closest('[inert]')) || null;
@@ -73706,7 +73707,7 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
   function currentStep() {
     const root = topWindow();
     // A mandatory screen without a dismissal control must not close anything behind it.
-    if (root) return inWindow(root);
+    if (root) return inWindow(root) || { name: 'protected-window', run() {} };
     if (window.__ASSAL_SEARCH_DOCK_IS_OPEN__?.() || document.body.classList.contains('assal-search-dock-body')) {
       return { name: 'search-dock', run: () => window.__ASSAL_FINISH_SEARCH_SESSION__?.() };
     }
@@ -73726,7 +73727,7 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
     return { ...state, [KEY]: { token, guard } };
   }
   function arm() {
-    if (cleanup || leaving || ownsGuard()) return;
+    if (nativeMode || cleanup || leaving || ownsGuard()) return;
     try {
       history.replaceState(withState(false), '', location.href);
       history.pushState(withState(true), '', location.href);
@@ -73735,7 +73736,7 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
   }
   function refresh() {
     frame = 0;
-    if (cleanup || leaving) return;
+    if (nativeMode || cleanup || leaving) return;
     if (currentStep()) arm();
     else if (ownsGuard()) {
       // Retire the single guard when UI closes by its own button; never build a trail of empty entries.
@@ -73756,7 +73757,7 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
     return true;
   }
   window.addEventListener('popstate', () => {
-    if (leaving) return;
+    if (nativeMode || leaving) return;
     if (cleanup) { cleanup = false; schedule(); return; }
     if (ownsGuard()) { armed = true; schedule(); return; }
     const fromUi = armed;
@@ -73788,7 +73789,21 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
     })) schedule();
   });
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'open', 'aria-hidden', 'style'] });
-  window.AssalBackNavigation = Object.freeze({ back, refresh: schedule });
+  function nativeBack() {
+    nativeMode = true;
+    // A native press never consumes a synthetic browser-history entry.
+    // Errors and protected dialogs must not be interpreted as permission to exit.
+    try {
+      if (leaving || !document.body || document.readyState === 'loading') return 'blocked';
+      if (performance.now() < busyUntil) return 'handled';
+      return back() ? 'handled' : 'root';
+    } catch (error) {
+      console.error('ASSAL_NATIVE_BACK_ERROR', error);
+      return 'blocked';
+    }
+  }
+  window.AssalBackNavigation = Object.freeze({ back, refresh: schedule, nativeBack });
+  window.assalNativeBackV2 = nativeBack;
   // Optional host callback. WebView wrappers using canGoBack()/goBack() use the history path above.
   window.assalHandleBackButton = back;
   window.onAssalBackPressed = back;
@@ -73796,5 +73811,3 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
 })();
 
 </script>
-
-
