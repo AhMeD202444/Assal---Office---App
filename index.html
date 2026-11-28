@@ -20576,36 +20576,85 @@ window.addEventListener("load", () => {
 (function(){
  'use strict';
  const API='https://purple-frog-c3b8.ahmed-al-bayatii-90.workers.dev/owner-updates/check';
- let button=null,busy=false,activeController=null;
+ const ORIGIN='https://ahmed202444.github.io';
+ const OFFICIAL=ORIGIN+'/Assal---Office---App/';
+ let button=null,root=null,activeController=null,epoch=0,focusBefore=null,openedUid='';
  const owner=()=>assalStaffIsOwner()&&!!assalOfficeAuth.currentUser;
- async function check(){
-   if(busy||!owner()||!window.Swal)return;
-   busy=true;const user=assalOfficeAuth.currentUser,uid=user.uid;
-   const controller=new AbortController();activeController=controller;
-   const timer=setTimeout(()=>controller.abort(),30000);
-   let popup=null;
-   try{
-     window.Swal.fire({title:'فحص اتصال التحديثات',text:'جارٍ قراءة الإصدار المنشور…',allowOutsideClick:false,showConfirmButton:false,showCloseButton:true,didOpen:()=>window.Swal.showLoading(),willClose:()=>controller.abort()});
-     popup=window.Swal.getPopup();
-     const token=await user.getIdToken();
-     if(!owner()||assalOfficeAuth.currentUser?.uid!==uid||controller.signal.aborted)return;
-     const response=await fetch(API,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}',signal:controller.signal,cache:'no-store'});
-     const data=await response.json();
-     if(!owner()||assalOfficeAuth.currentUser?.uid!==uid||window.Swal.getPopup()!==popup)return;
-     if(!response.ok||!data.ok||data.readOnly!==true)throw Error(data.error||'تعذّر التحقق من الاتصال.');
-     window.Swal.fire({icon:'success',title:'نجح الاتصال بـ GitHub',text:'الإصدار المنشور: '+data.versionName+' ('+data.versionCode+') · التحديث الإجباري: '+(data.forceUpdate?'مفعّل':'متوقف')+' · اختبار قراءة فقط، لم يتم نشر أي تحديث.',confirmButtonText:'تم'});
-   }catch(e){
-     if(owner()&&assalOfficeAuth.currentUser?.uid===uid&&popup&&window.Swal.getPopup()===popup)window.Swal.fire({icon:'error',title:'تعذّر اختبار الاتصال',text:e.name==='AbortError'?'انتهت مهلة الاتصال. أعد المحاولة.':String(e.message||'تعذّر الاتصال.').slice(0,250),confirmButtonText:'إغلاق'});
-   }finally{clearTimeout(timer);if(activeController===controller)activeController=null;busy=false;}
+ const by=id=>document.getElementById('assalUpdateCheck'+id);
+ function ensure(){
+   if(root)return;
+   const style=document.createElement('style');style.id='assal-update-check-style';style.textContent=`
+#assalUpdateCheckOverlay[hidden],#assalUpdateCheckOverlay [hidden],#assalOwnerUpdateCheckBtn[hidden]{display:none!important}
+#assalUpdateCheckOverlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:16px;background:#020813e8;direction:rtl;font-family:Cairo,Tajawal,sans-serif;color:#edf8ff;box-sizing:border-box}
+#assalUpdateCheckOverlay *{box-sizing:border-box}
+#assalUpdateCheckOverlay .auc-panel{display:flex;flex-direction:column;width:min(100%,440px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:hidden;border:1px solid #47718b;border-radius:20px;background:#101e32;box-shadow:0 22px 75px #0009;outline:none}
+#assalUpdateCheckOverlay .auc-head{display:flex;align-items:center;gap:11px;padding:14px 16px;background:linear-gradient(115deg,#173f55,#152d46);border-bottom:1px solid #54859a55;flex:none}
+#assalUpdateCheckOverlay .auc-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:12px;border:1px solid #58d9d566;background:#14a9b52b;color:#8af5ed}
+#assalUpdateCheckOverlay .auc-icon svg{width:21px;height:21px}
+#assalUpdateCheckOverlay .auc-heading{min-width:0;flex:1}
+#assalUpdateCheckOverlay .auc-heading span{display:block;font:10px/1.6 Cairo,Tajawal,sans-serif;color:#85c6d5}
+#assalUpdateCheckOverlay h2{font:800 16px/1.6 Cairo,Tajawal,sans-serif;margin:2px 0 0;color:#fff}
+#assalUpdateCheckOverlay button,#assalUpdateCheckOverlay a{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#assalUpdateCheckOverlay .auc-close{display:grid!important;place-items:center;flex:0 0 32px;width:32px;height:32px;min-width:32px;min-height:32px;padding:0;margin:0;border:1px solid #ef9c9c45;border-radius:50%;background:#702632;color:#fff;box-shadow:inset 0 1px #ffffff0d}
+#assalUpdateCheckOverlay .auc-close svg{width:13px;height:13px;pointer-events:none}
+#assalUpdateCheckOverlay .auc-body{padding:14px 16px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#37657b transparent}
+#assalUpdateCheckOverlay .auc-status{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #44678070;border-radius:12px;background:linear-gradient(110deg,#172e44,#19394d);color:#a7e3e4}
+#assalUpdateCheckOverlay .auc-status[data-state="error"],#assalUpdateCheckOverlay .auc-status[data-state="origin"]{background:linear-gradient(145deg,#302539,#262133);border-color:#8c4c6377;color:#ffbdcc}
+#assalUpdateCheckOverlay .auc-status[data-state="success"]{background:linear-gradient(145deg,#173e43,#162f3d);border-color:#4b9c8877;color:#9ce5c9}
+#assalUpdateCheckOverlay .auc-mark{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border:1px solid currentColor;border-radius:50%;font:700 16px/1 sans-serif}
+#assalUpdateCheckOverlay .auc-status[data-state="loading"] .auc-mark{border:2px solid #3f708b;border-top-color:#83e1df;border-right-color:#83e1df;animation:assalUpdateCheckSpin .9s linear infinite}
+#assalUpdateCheckOverlay .auc-status strong{font-size:12px;line-height:1.8;font-weight:800;overflow-wrap:anywhere}
+#assalUpdateCheckOverlay .auc-message{font-size:11px;line-height:1.95;color:#b6ccdd;margin:12px 2px 0;overflow-wrap:anywhere;white-space:pre-line}
+#assalUpdateCheckOverlay .auc-data{border:1px solid #38576c;border-radius:11px;background:#0b192a;margin:12px 0 0;padding:5px 11px}
+#assalUpdateCheckOverlay .auc-data>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #35536c66;font-size:11px}
+#assalUpdateCheckOverlay .auc-data>div:last-child{border-bottom:0}
+#assalUpdateCheckOverlay .auc-data span{color:#a2b9ca}#assalUpdateCheckOverlay .auc-data b{color:#8fe0d0;overflow-wrap:anywhere;text-align:left;min-width:0}
+#assalUpdateCheckOverlay .auc-note{font-size:10px;color:#8daec4;line-height:1.8;margin:10px 2px 0}
+#assalUpdateCheckOverlay .auc-foot{display:flex;align-items:center;gap:8px;flex:none;padding:10px 16px 13px;background:#0a1628;border-top:1px solid #36536e}
+#assalUpdateCheckOverlay .auc-action{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-height:37px;border:1px solid #9edce447;border-radius:10px;padding:6px 10px;background:linear-gradient(110deg,#287d88,#28657f);color:#f1fcff;font:700 11px/1.6 Cairo,Tajawal,sans-serif;text-decoration:none;text-align:center;white-space:normal}
+#assalUpdateCheckOverlay .auc-secondary{background:#1b3046;border-color:#42627d;color:#c2d5e5}
+#assalUpdateCheckOverlay button:focus-visible,#assalUpdateCheckOverlay a:focus-visible{outline:2px solid #a0eff0;outline-offset:2px}
+@keyframes assalUpdateCheckSpin{to{transform:rotate(360deg)}}
+@media(max-height:440px){#assalUpdateCheckOverlay{padding:9px}#assalUpdateCheckOverlay .auc-panel{max-height:calc(100dvh - 18px)}#assalUpdateCheckOverlay .auc-head,#assalUpdateCheckOverlay .auc-body,#assalUpdateCheckOverlay .auc-foot{padding:9px 12px}}
+@media(prefers-reduced-motion:reduce){#assalUpdateCheckOverlay .auc-mark{animation:none!important}}
+`;document.head.appendChild(style);
+   root=document.createElement('div');root.id='assalUpdateCheckOverlay';root.hidden=true;
+   root.innerHTML=`<section class="auc-panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="assalUpdateCheckHeading"><header class="auc-head"><span class="auc-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17H5a4 4 0 0 1 0-8 7 7 0 0 1 13-1 4.5 4.5 0 0 1 1 9h-2M12 21V11m-4 4 4-4 4 4"/></svg></span><div class="auc-heading"><span>ASSAL · إدارة التحديثات</span><h2 id="assalUpdateCheckHeading">فحص اتصال التحديثات</h2></div><button type="button" class="auc-close" id="assalUpdateCheckClose" aria-label="إغلاق"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m3 3 10 10M13 3 3 13"/></svg></button></header><div class="auc-body" role="status" aria-live="polite"><div class="auc-status" id="assalUpdateCheckStatus"><span class="auc-mark" id="assalUpdateCheckMark" aria-hidden="true"></span><strong id="assalUpdateCheckTitle"></strong></div><p class="auc-message" id="assalUpdateCheckMessage"></p><div class="auc-data" id="assalUpdateCheckData" hidden><div><span>الإصدار المنشور</span><b id="assalUpdateCheckVersion" dir="ltr"></b></div><div><span>رقم البناء</span><b id="assalUpdateCheckCode" dir="ltr"></b></div><div><span>التحديث الإجباري</span><b id="assalUpdateCheckForce"></b></div></div><p class="auc-note">فحص قراءة فقط، لا يرفع ملفات ولا ينشر أي تحديث.</p></div><footer class="auc-foot"><button type="button" id="assalUpdateCheckDone" class="auc-action auc-secondary">إغلاق</button><button type="button" id="assalUpdateCheckRetry" class="auc-action" hidden>إعادة الفحص</button><a class="auc-action" id="assalUpdateCheckOfficial" href="${OFFICIAL}" target="_blank" rel="noopener noreferrer" hidden>فتح موقع عسل</a></footer></section>`;
+   document.body.appendChild(root);by('Close').onclick=close;by('Done').onclick=close;by('Retry').onclick=run;
+   root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}else if(e.key==='Tab'){const items=[...root.querySelectorAll('button,a[href]')].filter(el=>!el.hidden&&!el.disabled&&el.getClientRects().length);if(!items.length)return;if(e.shiftKey&&(document.activeElement===items[0]||document.activeElement===root.firstElementChild)){e.preventDefault();items.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus();}}});
  }
+ function close(){epoch++;activeController?.abort();activeController=null;openedUid='';if(root)root.hidden=true;const before=focusBefore;focusBefore=null;requestAnimationFrame(()=>{if(root?.hidden&&before?.isConnected&&!before.closest('[inert]'))before.focus({preventScroll:true});});}
+ function state(kind,title,message,data){
+   by('Status').dataset.state=kind;by('Mark').textContent=kind==='success'?'✓':kind==='loading'?'':'!';by('Title').textContent=title;by('Message').textContent=message;
+   by('Data').hidden=!data;by('Retry').hidden=kind==='loading'||kind==='origin'||kind==='success';by('Official').hidden=kind!=='origin';by('Done').textContent=kind==='success'?'تم':'إغلاق';
+   if(data){by('Version').textContent=String(data.versionName);by('Code').textContent=String(data.versionCode);by('Force').textContent=data.forceUpdate?'مفعّل':'متوقف';}
+ }
+ async function run(){
+   if(!root||root.hidden||!owner()||activeController)return;
+   if(window.location.origin!==ORIGIN){state('origin','الفحص من موقع عسل فقط','هذه المعاينة خارج عنوان عسل الرسمي. افتح موقع عسل وسجّل دخول المالك ثم أعد الفحص. حماية الاتصال تمنع تنفيذ هذا الطلب من مواقع المعاينة.');return;}
+   const user=assalOfficeAuth.currentUser,uid=user.uid,myEpoch=++epoch;
+   const controller=new AbortController();activeController=controller;const timer=setTimeout(()=>controller.abort(),30000);
+   const current=()=>myEpoch===epoch&&!root.hidden&&owner()&&assalOfficeAuth.currentUser?.uid===uid;
+   state('loading','جارٍ فحص الاتصال','جارٍ قراءة بيانات الإصدار المنشور…');
+   try{
+     const token=await user.getIdToken();if(!current()||controller.signal.aborted)return;
+     const response=await fetch(API,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}',signal:controller.signal,cache:'no-store'});
+     let data;try{data=await response.json();}catch(_){throw Error('استجابة الوركر غير متوقعة (HTTP '+response.status+'). تأكد من نشر نسخة الوركر الخاصة بالفحص.');}
+     if(!current())return;
+     if(!response.ok||!data?.ok||data.readOnly!==true)throw Error(String(data?.error||'تعذّر التحقق من الاتصال.')+' (HTTP '+response.status+')');
+     if(typeof data.versionName!=='string'||!Number.isSafeInteger(data.versionCode)||typeof data.forceUpdate!=='boolean')throw Error('بيانات الإصدار المستلمة غير مكتملة.');
+     state('success','نجح الاتصال بـ GitHub','تمت قراءة ملف الإصدار المنشور بنجاح.',data);
+   }catch(e){if(!current())return;const msg=e.name==='AbortError'?'انتهت مهلة الاتصال. أعد المحاولة.':e instanceof TypeError?'تعذّر الوصول إلى الوركر. تحقق من الإنترنت ومن نشر كود الفحص، ثم أعد المحاولة من موقع عسل الرسمي.':String(e.message||'تعذّر الاتصال.').slice(0,300);state('error','تعذّر اختبار الاتصال',msg);}
+   finally{clearTimeout(timer);if(activeController===controller){activeController=null;if(current()&&by('Status').dataset.state==='loading')state('error','تعذّر اختبار الاتصال','انتهت مهلة الاتصال. أعد المحاولة.');}}
+ }
+ function open(){if(!owner())return;ensure();if(!root.hidden)return;focusBefore=document.activeElement;openedUid=assalOfficeAuth.currentUser.uid;root.hidden=false;root.firstElementChild.focus({preventScroll:true});run();}
  function sync(){
+   const allowed=owner();if(root&&!root.hidden&&(!allowed||assalOfficeAuth.currentUser?.uid!==openedUid))close();
    const rail=document.querySelector('.assal-tools-rail');if(!rail)return;
-   const allowed=owner();
-   if(!button){button=document.createElement('button');button.id='assalOwnerUpdateCheckBtn';button.type='button';button.className='header-btn header-icon-btn assal-tools-item';button.title='فحص اتصال التحديثات';button.setAttribute('aria-label','فحص اتصال التحديثات');button.innerHTML='<i class="fas fa-cloud-upload-alt" aria-hidden="true"></i>';button.onclick=check;}
+   if(!button){button=document.createElement('button');button.id='assalOwnerUpdateCheckBtn';button.type='button';button.className='header-btn header-icon-btn assal-tools-item';button.title='فحص اتصال التحديثات';button.setAttribute('aria-label','فحص اتصال التحديثات');button.innerHTML='<i class="fas fa-cloud-upload-alt" aria-hidden="true"></i>';button.onclick=open;}
    if(button.parentElement!==rail)rail.appendChild(button);
    if(button.hidden===allowed)button.hidden=!allowed;
    const display=allowed?'':'none';if(button.style.display!==display)button.style.setProperty('display',display,allowed?'':'important');
-   if(!allowed)activeController?.abort();
  }
  function init(){sync();const header=document.querySelector('.header-buttons');if(header)new MutationObserver(sync).observe(header,{childList:true,subtree:true});document.addEventListener('assal:admin-state-changed',sync);window.addEventListener('assal:header-tools-ready',sync);onAuthStateChanged(assalOfficeAuth,()=>setTimeout(sync,100));}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
