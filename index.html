@@ -17772,6 +17772,7 @@ body.assal-ads-editing{overflow:hidden!important}
   
 <button class="header-btn header-icon-btn"
         id="statsBtn"
+        hidden
         onclick="openStatsModal()"
         title="إحصائيات"
         aria-label="إحصائيات"
@@ -18904,39 +18905,23 @@ body.assal-ads-editing{overflow:hidden!important}
   </div>
 </div>
 
-<div id="statsModal" class="stats-modal" aria-hidden="true">
-  <div class="stats-shell">
-    <div class="stats-top">
-      <div class="stats-title">
-        <div class="stats-icon">
-          <i class="fas fa-stethoscope"></i>
-        </div>
-        <div>
-          <h3>إحصائيات التطبيق</h3>
-        </div>
-      </div>
-
-      <div class="stats-top-actions">
-        <button class="stats-refresh" type="button" onclick="refreshStatsFromFirebase()" aria-label="تحديث الإحصائيات" title="تحديث الإحصائيات">
-          <i class="fas fa-rotate-right"></i>
-        </button>
-        <button class="stats-close" type="button" onclick="closeStatsModal()" aria-label="إغلاق">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-    </div>
-
-    <div class="stats-body" id="statsBody">
-      <div class="stats-loading">
-        <i class="fas fa-spinner fa-spin"></i>
-        <div>جاري تحميل الإحصائيات...</div>
-      </div>
-    </div>
-  </div>
+<div id="statsModal" class="stats-modal" aria-hidden="true" dir="rtl">
+  <section class="stats-shell ac-shell" role="dialog" aria-modal="true" aria-labelledby="acTitle" tabindex="-1">
+    <header class="ac-head">
+      <div class="ac-brand"><span class="ac-logo"><i class="fas fa-chart-column" aria-hidden="true"></i></span><div><small>ASSAL / OWNER CONTROL</small><h3 id="acTitle">مركز قيادة عسل</h3></div></div>
+      <button type="button" class="ac-x" onclick="closeStatsModal()" aria-label="إغلاق"><i class="fas fa-times"></i></button>
+    </header>
+    <div class="ac-status"><span id="acState" role="status" aria-live="polite"><i class="fas fa-circle-notch fa-spin"></i> جارٍ الاتصال</span><span id="acStamp">—</span></div>
+    <nav class="ac-tabs" aria-label="أقسام الإحصائيات" role="tablist">
+      <button type="button" role="tab" aria-selected="true" aria-controls="statsBody" data-ac-tab="overview"><i class="fas fa-chart-pie"></i><span>نظرة عامة</span></button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="statsBody" data-ac-tab="activity"><i class="fas fa-chart-line"></i><span>النشاط</span></button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="statsBody" data-ac-tab="accounts"><i class="fas fa-users"></i><span>الحسابات</span></button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="statsBody" data-ac-tab="versions"><i class="fas fa-mobile-screen"></i><span>الإصدارات</span></button>
+    </nav>
+    <div class="ac-content" id="statsBody" role="tabpanel" aria-label="نظرة عامة" tabindex="0"></div>
+    <footer class="ac-foot"><span><i class="fas fa-clock"></i> تحديث تلقائي كل دقيقة</span><div><button type="button" id="acRefresh" onclick="refreshStatsFromFirebase()"><i class="fas fa-rotate-right"></i> تحديث</button><button type="button" onclick="closeStatsModal()">تم</button></div></footer>
+  </section>
 </div>
-
-
-
 
 
 <div id="customersAdminModal" class="customers-admin-modal" aria-hidden="true">
@@ -19308,6 +19293,10 @@ window.assalSecureAuth = Object.freeze({
     if (!snap.exists()) return null;
     return { uid: safeUid, ...(snap.data() || {}) };
   },
+});
+
+onAuthStateChanged(assalOfficeAuth, () => {
+  setTimeout(() => window.assalCenterAuthChanged?.(), 0);
 });
 
 /*
@@ -22502,7 +22491,7 @@ function enforceLegacyAdminReactivation() {
 }
 
 function canAccessStats() {
-  return isAdminUser() || localStorage.getItem("isActivated") === "true";
+  return typeof assalStaffIsOwner === "function" && assalStaffIsOwner() && !!window.assalSecureAuth?.getCurrentUid?.();
 }
 
 function setAdminUser(isAdmin, profile = null) {
@@ -22615,7 +22604,10 @@ function openSimilaritesPage() {
 function updateStatsBtn() {
   const btn = document.getElementById("statsBtn");
   if (!btn) return;
-  btn.style.display = canAccessStats() ? "inline-flex" : "none";
+  const allowed = canAccessStats();
+  btn.hidden = !allowed;
+  btn.style.display = allowed ? "inline-flex" : "none";
+  if (!allowed && document.getElementById("statsModal")?.classList.contains("show")) window.closeStatsModal?.();
 }
 
 function updateRequestAdminHeaderBtn() {
@@ -22675,35 +22667,6 @@ function getTodayKey() {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
-}
-
-function showStatsLoading() {
-  const modal = document.getElementById("statsModal");
-  const body = document.getElementById("statsBody");
-  if (!modal || !body) return;
-
-  modal.classList.add("show");
-  modal.style.display = "flex";
-  modal.setAttribute("aria-hidden", "false");
-  syncGlobalModalLock();
-  body.innerHTML =
-    `
-      ` +
-    '<div class="stats-loading">' +
-    `
-        ` +
-    '<i class="fas fa-spinner fa-spin">' +
-    "</i>" +
-    `
-        ` +
-    "<div>" +
-    "جاري جلب الإحصائيات من السيرفر..." +
-    "</div>" +
-    `
-      ` +
-    "</div>" +
-    `
-    `;
 }
 
 // نشاط التطبيق للزبون: لا يُسجّل إلا بعد اتصال Firebase وفي الواجهة الأمامية.
@@ -22917,429 +22880,54 @@ async function registerVisitInFirebase() {
   }
 }
 
-async function fetchStatsSnapshot() {
-  if (!window.firebaseDB || !window.firebaseDB.db) {
-    throw new Error("Firebase غير جاهز");
-  }
+// ASSAL owner control center: the existing statistics button/modal and back integration are preserved.
+(() => {
+ const API='https://purple-frog-c3b8.ahmed-al-bayatii-90.workers.dev/owner-control-center';
+ const by=id=>document.getElementById(id),root=()=>by('statsModal'),body=()=>by('statsBody');
+ const auth=()=>window.assalSecureAuth, uid=()=>auth()?.getCurrentUid?.()||'';
+ const open=()=>root()?.classList.contains('show')===true;
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const num=v=>Number.isFinite(v)?v.toLocaleString('en-US'):'—';
+ const stamp=v=>Number.isFinite(v)&&v>0?new Date(v).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'غير متاح';
+ const labels={overview:'نظرة عامة',activity:'النشاط',accounts:'الحسابات',versions:'الإصدارات'};
+ const accountLabels={all:'إجمالي الحسابات',online:'المتصلون الآن',newToday:'حسابات جديدة اليوم',newWeek:'حسابات جديدة آخر 7 أيام',active7:'نشطون آخر 7 أيام',inactive30:'خاملون 30 يوماً فأكثر',blocked:'حسابات محظورة',unknown:'بلا نشاط مُبلّغ'};
+ let tab='overview',range=7,metric='visits',detail='',data=null,cacheUid='',sessionUid='',epoch=0,timer=null,controller=null,focusBefore=null,verified=false;
+ function state(text,tone='',spin=false){const el=by('acState');el.dataset.tone=tone;el.innerHTML='<i class="fas '+(spin?'fa-circle-notch fa-spin':tone==='warn'?'fa-circle-exclamation':'fa-circle-check')+'" aria-hidden="true"></i> '+esc(text);}
+ const note=text=>'<p class="ac-note">'+esc(text)+'</p>';
+ const empty=text=>'<div class="ac-empty"><i class="fas fa-circle-info"></i>'+esc(text)+'</div>';
+ function kpi(label,value,icon,sub='',tone='',key=''){
+  const tag=key?'button':'div';return '<'+tag+(key?' type="button" data-ac-detail="'+key+'"':'')+' class="ac-kpi" data-tone="'+tone+'"><span>'+esc(label)+'<i class="fas '+icon+'" aria-hidden="true"></i></span><strong>'+esc(num(value))+'</strong><small>'+esc(sub)+'</small></'+tag+'>';
+ }
+ const grid=items=>'<div class="ac-grid">'+items.join('')+'</div>';
+ const panel=(title,inner)=>'<section class="ac-panel"><h4>'+esc(title)+'</h4>'+inner+'</section>';
+ function row(name,val,sub=''){return '<div class="ac-row"><div>'+esc(name)+(sub?'<small>'+esc(sub)+'</small>':'')+'</div><b>'+esc(val)+'</b></div>';}
+ function chart(rows,key,kind='day'){
+  if(!rows?.length)return empty('لا تتوفر بيانات الرسم حالياً.');const max=Math.max(1,...rows.map(r=>Number.isFinite(r[key])?r[key]:0)),long=rows.length>10;
+  return '<div class="ac-chart'+(long?' is-long':'')+'" role="img" aria-label="مخطط '+(key==='unique'?'الأجهزة الفريدة':'الزيارات')+'">'+rows.map((r,i)=>{const val=r[key],known=Number.isFinite(val),label=kind==='hour'?String(r.hour).padStart(2,'0'):r.day.slice(5);const shown=long?(i%Math.ceil(rows.length/7)===0||i===rows.length-1?label:''):label;return '<div class="ac-bar'+(known?'':' is-missing')+'" title="'+esc(label+' : '+num(val))+'"><b>'+esc(num(val))+'</b><span style="height:'+ (known?Math.max(2,Math.round(val/max*84)):2) +'px"></span><small>'+esc(shown||' ')+'</small></div>';}).join('')+'</div>';
+ }
+ function progress(v){if(!v?.published)return empty('تعذّر معرفة الإصدار المنشور للمقارنة.');const total=v.registered,known=total-v.unknown,percent=known?Math.round(v.latest/known*100):null;const parts=[['مطابق',v.latest,'#72cdb3'],['أقدم',v.older,'#e3ae70'],['أحدث',v.newer,'#77a9e2'],['غير مُبلّغ',v.unknown,'#63778d']];return '<div class="ac-row"><div>نسبة التطابق مع المنشور<small>من الأجهزة التي أبلغت عن إصدارها</small></div><b>'+ (percent===null?'—':percent+'%')+'</b></div><div class="ac-progress">'+parts.map(([label,n,c])=>'<span title="'+label+': '+num(n)+'" style="width:'+(total?n/total*100:0)+'%;background:'+c+'"></span>').join('')+'</div><div class="ac-legend">'+parts.map(([label,n,c])=>'<span><i style="background:'+c+'"></i>'+label+' · '+num(n)+'</span>').join('')+'</div>';}
+ function overview(){const a=data.activity,c=data.accounts?.counts,v=data.versions,d=a?.days?.at(-1);return '<div class="ac-hero"><div><h4>الزبائن المتصلون الآن</h4><strong>'+num(c?.online)+'</strong><small>حسابات مسجلة غير محظورة · في الواجهة خلال آخر 70 ثانية</small></div><button type="button" data-ac-detail="online">عرض المتصلين <i class="fas fa-chevron-left"></i></button></div>'+grid([kpi('زيارات اليوم',d?.visits,'fa-chart-column','جلسات مسجلة'),kpi('الأجهزة الفريدة اليوم',d?.unique,'fa-mobile-screen','جميع الأجهزة المسجلة اليوم'),kpi('إجمالي الحسابات',c?.all,'fa-users','ملفات الزبائن','','all'),kpi('جدد اليوم',c?.newToday,'fa-user-plus','حسب تاريخ التسجيل','green','newToday'),kpi('زيارات كلية',a?.totalVisits,'fa-chart-line','العداد التاريخي'),kpi('أجهزة كلية',a?.totalDevices,'fa-mobile','العداد التاريخي'),kpi('حسابات محظورة',c?.blocked,'fa-ban','عرض القائمة','red','blocked'),kpi('إصدارات قديمة',v?.older,'fa-download','من الأندرويد المُبلّغ','warn')])+'<div class="ac-split">'+panel('حركة الزيارات · 7 أيام',chart(a?.days?.slice(-7),'visits'))+panel('انتشار التحديث',progress(v))+'</div>'+note('الزيارات تشمل جلسات التطبيق المسجلة، ولا تعني عدد عمليات فتح التطبيق الفعلية. بيانات الحضور تقديرية بحسب آخر إشارة.');}
+ function activity(){const a=data.activity;if(!a)return empty('بيانات النشاط غير متاحة حالياً.');const d=a.days.at(-1),y=a.days.at(-2),change=Number.isFinite(d.visits)&&Number.isFinite(y.visits)&&y.visits>0?Math.round((d.visits-y.visits)/y.visits*100):null;const rows=a.days.slice(-range),known=rows.filter(r=>Number.isFinite(r[metric]));const peak=a.timed?Math.max(...a.hours):0,peakHours=peak?a.hours.map((n,i)=>n===peak?String(i).padStart(2,'0')+':00':null).filter(Boolean).join('، '):'—';return grid([kpi('زيارات اليوم',d.visits,'fa-chart-column','الجلسات المسجلة'),kpi('زيارات أمس',y.visits,'fa-calendar-day','اليوم السابق'),kpi('التغير عن أمس',change,'fa-arrow-trend-up',change===null?'لا توجد مقارنة كافية':'النسبة المئوية %',change!==null&&change>=0?'green':''),kpi('الأجهزة الفريدة اليوم',d.unique,'fa-mobile-screen')])+ '<section class="ac-panel"><div class="ac-range"><h4>حركة النشاط</h4><div><button type="button" data-ac-range="7" aria-pressed="'+(range===7)+'">7 أيام</button><button type="button" data-ac-range="30" aria-pressed="'+(range===30)+'">30 يوم</button></div></div><div class="ac-range"><h4>نوع المؤشر</h4><div><button type="button" data-ac-metric="visits" aria-pressed="'+(metric==='visits')+'">زيارات</button><button type="button" data-ac-metric="unique" aria-pressed="'+(metric==='unique')+'">أجهزة</button></div></div>'+chart(rows,metric)+note('أيام تتوفر عنها بيانات: '+known.length+' من '+range+' · المجموع المتاح: '+(known.length?num(known.reduce((n,r)=>n+r[metric],0)):'—')+' (الأجهزة اليومية قد تتكرر بين الأيام).')+'<details><summary>عرض الأرقام اليومية</summary>'+rows.slice().reverse().map(r=>row(r.day,num(r[metric]))).join('')+'</details></section>'+panel('نشاط اليوم حسب الساعة · توقيت بغداد',a.hours?chart(a.hours.map((n,i)=>({hour:i,visits:n})),'visits','hour')+row('أكثر ساعة مسجلة',peakHours)+note('الزيارات ذات الوقت الصالح: '+num(a.timed)):empty('لا توجد بيانات الساعات حالياً.'))+note('الفترة الحالية غير مكتملة؛ المقارنة مع أمس هي مقارنة يوم جزئي بيوم كامل. الأيام التي لا يوجد لها سجل لا تُعامل كصفر.');}
+ function accounts(){const a=data.accounts;if(!a)return empty('بيانات الحسابات غير متاحة حالياً.');return grid([kpi(accountLabels.all,a.counts.all,'fa-users','عرض الحسابات','','all'),kpi(accountLabels.online,a.counts.online,'fa-signal','في الواجهة','green','online'),kpi(accountLabels.newToday,a.counts.newToday,'fa-user-plus','حسب التسجيل','green','newToday'),kpi(accountLabels.newWeek,a.counts.newWeek,'fa-calendar-week','سبعة أيام تقويمية','','newWeek'),kpi(accountLabels.active7,a.counts.active7,'fa-user-check','آخر حضور مُبلّغ','green','active7'),kpi(accountLabels.inactive30,a.counts.inactive30,'fa-user-clock','آخر حضور معروف','warn','inactive30'),kpi(accountLabels.blocked,a.counts.blocked,'fa-ban','عرض المحظورين','red','blocked'),kpi(accountLabels.unknown,a.counts.unknown,'fa-circle-question','لا يعني أن الحساب خامل','','unknown')])+panel('آخر الحسابات المسجلة',a.detail.all.length?a.detail.all.slice(0,8).map(r=>row(r.name,stamp(r.registeredAt),r.id)).join(''):empty('لا توجد حسابات.'))+note('إحصائيات النشاط تخص الحسابات غير المحظورة. الحسابات بين 7 و30 يوماً ليست ضمن النشطين أو الخاملين. لا توجد بيانات موثوقة عن انتظار تفعيل الزبائن في هذه المنظومة.');}
+ function versions(){const v=data.versions;if(!v)return empty('بيانات الإصدارات غير متاحة حالياً.');const p=v.published;return '<div class="ac-hero"><div><h4>آخر إصدار منشور على GitHub</h4><strong>'+esc(p?.versionName||'—')+'</strong><small>رقم البناء: '+num(p?.versionCode)+'</small></div><span>'+esc(p?(p.forceUpdate?'التحديث الإجباري مفعّل':'التحديث الإجباري متوقف'):'الحالة غير متاحة')+'</span></div>'+grid([kpi('مطابق للمنشور',v.latest,'fa-circle-check','رقم البناء','green'),kpi('أقدم من المنشور',v.older,'fa-download','رقم البناء','warn'),kpi('أحدث من المنشور',v.newer,'fa-arrow-up','رقم البناء'),kpi('غير مُبلّغ',v.unknown,'fa-circle-question','لا يُعد إصداراً قديماً')])+panel('توزيع الإصدارات',progress(v))+panel('الإصدارات المبلّغ عنها · '+num(v.registered)+' تسجيل',v.groups.length?v.groups.map(r=>row(r.versionName||'إصدار',num(r.count),'بناء '+num(r.versionCode))).join(''):empty('لا توجد إصدارات مبلّغ عنها.'))+note('المصدر: تسجيلات إشعارات أندرويد للزبائن فقط، وقد تكون قديمة. المتصفح والأجهزة بلا توكن غير مشمولة.');}
+ function details(){const a=data.accounts,rows=a?.detail?.[detail];if(!rows)return empty('تعذّر جلب تفاصيل الحسابات.')+'<button type="button" data-ac-back>رجوع</button>';return '<section class="ac-panel"><div class="ac-detail-top"><h4>'+esc(accountLabels[detail])+' · '+num(a.counts[detail])+'</h4><button type="button" data-ac-back><i class="fas fa-arrow-right"></i> رجوع</button></div>'+note('عرض '+num(rows.length)+' من '+num(a.counts[detail])+' حساب (حتى 100).')+(rows.length?rows.map(r=>row(r.name,r.online?'متصل':r.blocked?'محظور':stamp(detail.startsWith('new')||detail==='all'?r.registeredAt:r.lastSeen),r.id)).join(''):empty('لا توجد حسابات ضمن هذه القائمة.'))+'</section>';}
+ function draw(reset=false){const el=body();if(!el)return;const scroll=el.scrollTop;root().querySelectorAll('[data-ac-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.acTab===tab)));el.setAttribute('aria-label',labels[tab]);if(!data||!verified){el.innerHTML=controller?'<div class="ac-grid">'+Array(8).fill('<div class="ac-skeleton"></div>').join('')+'</div>'+empty('جارٍ التحقق من صلاحية المالك وجلب البيانات…'):empty('لا توجد بيانات متاحة. اضغط تحديث للمحاولة.');}else{el.innerHTML=detail?details():({overview,activity,accounts,versions}[tab])();}el.scrollTop=reset?0:scroll;}
+ function same(e){return e===epoch&&open()&&canAccessStats()&&uid()===sessionUid;}
+ function stop(){clearInterval(timer);timer=null;controller?.abort();controller=null;epoch++;}
+ function clear(){data=null;cacheUid='';verified=false;body()?.replaceChildren();by('acStamp').textContent='—';}
+ async function refresh(){if(!open()||controller||!canAccessStats())return;const e=epoch,ctl=new AbortController();controller=ctl;const btn=by('acRefresh');btn.disabled=true;state(data&&verified?'جارٍ مزامنة البيانات':'جارٍ التحقق والاتصال','',true);if(!verified)draw();const timeout=setTimeout(()=>ctl.abort(),30000);
+  try{await auth()?.waitUntilReady?.();if(ctl.signal.aborted||e!==epoch||!open()||!canAccessStats())return;const user=auth()?.getCurrentUser?.();if(!user?.uid)throw Object.assign(Error('auth'),{status:401});if(sessionUid&&sessionUid!==user.uid){clear();window.closeStatsModal();return;}sessionUid=user.uid;if(cacheUid&&cacheUid!==sessionUid)clear();const token=await user.getIdToken();if(!same(e)||ctl.signal.aborted)return;const res=await fetch(API,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:ctl.signal});if(!same(e))return;if(!res.ok)throw Object.assign(Error('http'),{status:res.status});const r=await res.json();if(!same(e))return;if(!r?.ok||!Number.isFinite(r.updatedAt)||!Array.isArray(r.errors))throw Error('schema');data=r;cacheUid=sessionUid;verified=true;by('acStamp').textContent=stamp(r.updatedAt);state(r.errors.length?'بعض البيانات غير متاحة':'آخر جلب ناجح',r.errors.length?'warn':'');draw();}
+  catch(err){if(e!==epoch||!open())return;if(err.status===401||err.status===403){clear();state('لا يمكن التحقق من صلاحية المالك','warn');}else{state(data&&verified?'بيانات محفوظة · تعذّر التحديث':'تعذّر جلب البيانات','warn');}if(!data||!verified){controller=null;draw();}}
+  finally{clearTimeout(timeout);if(e===epoch){controller=null;btn.disabled=false;}}
+ }
+ window.refreshStatsFromFirebase=refresh;
+ window.openStatsModal=function(){if(!canAccessStats()||open())return;stop();focusBefore=document.activeElement;sessionUid=uid();if(cacheUid!==sessionUid)clear();tab='overview';detail='';range=7;metric='visits';verified=false;const r=root();r.classList.add('show');r.style.display='flex';r.setAttribute('aria-hidden','false');syncGlobalModalLock();r.querySelector('.ac-shell').focus({preventScroll:true});by('acStamp').textContent='—';refresh();timer=setInterval(()=>{if(!canAccessStats()||(sessionUid&&uid()!==sessionUid)){clear();window.closeStatsModal();return;}if(!document.hidden)refresh();},60000);};
+ window.closeStatsModal=function(){stop();const r=root();if(!r)return;const was=open();r.classList.remove('show');r.style.display='none';r.setAttribute('aria-hidden','true');body().replaceChildren();verified=false;by('acRefresh').disabled=false;sessionUid='';detail='';if(!canAccessStats()||cacheUid!==uid())clear();syncGlobalModalLock();if(was&&focusBefore?.isConnected)focusBefore.focus({preventScroll:true});focusBefore=null;};
+ window.assalCenterAuthChanged=function(){updateStatsBtn();if(cacheUid&&cacheUid!==uid())clear();if(open()&&(!canAccessStats()||(sessionUid&&uid()!==sessionUid)))window.closeStatsModal();};
+ root().addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.acTab){tab=b.dataset.acTab;detail='';draw(true);}else if(b.dataset.acDetail){if(!data?.accounts)return;detail=b.dataset.acDetail;draw(true);}else if(b.hasAttribute('data-ac-back')){detail='';draw(true);}else if(b.dataset.acRange){range=Number(b.dataset.acRange);draw();}else if(b.dataset.acMetric){metric=b.dataset.acMetric;draw();}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&open())refresh();});document.addEventListener('assal:admin-state-changed',window.assalCenterAuthChanged);window.addEventListener('storage',window.assalCenterAuthChanged);
+})();
 
-  const { db, ref, get } = window.firebaseDB;
-  const today = getTodayKey();
-
-  const [
-    statsSnap,
-    visitsTodaySnap,
-    dailyVisitorsSnap,
-    presenceSnap,
-    devicesSnap,
-  ] = await Promise.all([
-    get(ref(db, "stats")),
-    get(ref(db, `visits/${today}`)),
-    get(ref(db, `dailyVisitors/${today}`)),
-    get(ref(db, "presence")),
-    get(ref(db, "devices")),
-  ]);
-
-  const stats = statsSnap.exists() ? statsSnap.val() : {};
-  const visitsTodayObj = visitsTodaySnap.exists() ? visitsTodaySnap.val() : {};
-  const dailyVisitorsObj = dailyVisitorsSnap.exists()
-    ? dailyVisitorsSnap.val()
-    : {};
-  const presenceObj = presenceSnap.exists() ? presenceSnap.val() : {};
-  const devicesObj = devicesSnap.exists() ? devicesSnap.val() : {};
-
-  const dailyStats =
-    stats.daily && stats.daily[today] ? stats.daily[today] : {};
-  const totalVisits = Number(stats.totalVisits || 0);
-  const todayVisits = Number(
-    dailyStats.visits || Object.keys(visitsTodayObj).length || 0,
-  );
-  const uniqueDevicesToday = Number(
-    dailyStats.uniqueDevices || Object.keys(dailyVisitorsObj).length || 0,
-  );
-  const totalDevices = Number(
-    stats.totalDevices || Object.keys(devicesObj).length || 0,
-  );
-
-  const now = Date.now();
-  const onlineNow = Object.values(presenceObj).filter(
-    (item) => item && item.lastSeen && now - item.lastSeen < 70000,
-  ).length;
-
-  return {
-    totalVisits,
-    todayVisits,
-    uniqueDevicesToday,
-    totalDevices,
-    onlineNow,
-    currentDeviceId: getDeviceId(),
-    updatedAt: new Date().toLocaleString("ar-IQ"),
-  };
-}
-
-// عرض بيانات الإحصاءات
-function renderStatsContent(data) {
-  const body = document.getElementById("statsBody");
-  if (!body) return;
-
-  body.innerHTML =
-    `
-      ` +
-    '<div class="stats-grid">' +
-    `
-        ` +
-    '<div class="stats-card">' +
-    `
-          ` +
-    '<div class="stats-card-head">' +
-    `
-            ` +
-    '<div class="stats-card-label">' +
-    "زيارات اليوم" +
-    "</div>" +
-    `
-            ` +
-    '<div class="stats-mini-icon">' +
-    '<i class="fas fa-calendar-day">' +
-    "</i>" +
-    "</div>" +
-    `
-          ` +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-value">' +
-    `${data.todayVisits}` +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-sub">' +
-    "كل مرة فتح للتطبيق بهذا اليوم تنحسب زيارة مستقلة داخل Firebase." +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-chip">' +
-    '<i class="fas fa-arrow-rotate-right">' +
-    "</i>" +
-    " يومي" +
-    "</div>" +
-    `
-        ` +
-    "</div>" +
-    `
-
-        ` +
-    '<div class="stats-card">' +
-    `
-          ` +
-    '<div class="stats-card-head">' +
-    `
-            ` +
-    '<div class="stats-card-label">' +
-    "الأجهزة الفريدة اليوم" +
-    "</div>" +
-    `
-            ` +
-    '<div class="stats-mini-icon">' +
-    '<i class="fas fa-mobile-screen-button">' +
-    "</i>" +
-    "</div>" +
-    `
-          ` +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-value">' +
-    `${data.uniqueDevicesToday}` +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-sub">' +
-    "عدد الأجهزة المختلفة التي دخلت اليوم ولو مرة واحدة." +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-chip">' +
-    '<i class="fas fa-network-wired">' +
-    "</i>" +
-    " فريد يومياً" +
-    "</div>" +
-    `
-        ` +
-    "</div>" +
-    `
-
-        ` +
-    '<div class="stats-card">' +
-    `
-          ` +
-    '<div class="stats-card-head">' +
-    `
-            ` +
-    '<div class="stats-card-label">' +
-    "الأونلاين الآن" +
-    "</div>" +
-    `
-            ` +
-    '<div class="stats-mini-icon">' +
-    '<i class="fas fa-signal">' +
-    "</i>" +
-    "</div>" +
-    `
-          ` +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-value">' +
-    `${data.onlineNow}` +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-sub">' +
-    "الجلسات المتصلة خلال آخر دقيقة تقريباً عبر جميع الأجهزة." +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-chip">' +
-    '<i class="fas fa-broadcast-tower">' +
-    "</i>" +
-    " مباشر" +
-    "</div>" +
-    `
-        ` +
-    "</div>" +
-    `
-
-        ` +
-    '<div class="stats-card">' +
-    `
-          ` +
-    '<div class="stats-card-head">' +
-    `
-            ` +
-    '<div class="stats-card-label">' +
-    "الزيارات الكلية" +
-    "</div>" +
-    `
-            ` +
-    '<div class="stats-mini-icon">' +
-    '<i class="fas fa-chart-pie">' +
-    "</i>" +
-    "</div>" +
-    `
-          ` +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-value">' +
-    `${data.totalVisits}` +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-sub">' +
-    "إجمالي كل مرات فتح التطبيق منذ بداية التتبع." +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-chip">' +
-    '<i class="fas fa-layer-group">' +
-    "</i>" +
-    " تراكمي" +
-    "</div>" +
-    `
-        ` +
-    "</div>" +
-    `
-
-        ` +
-    '<div class="stats-card">' +
-    `
-          ` +
-    '<div class="stats-card-head">' +
-    `
-            ` +
-    '<div class="stats-card-label">' +
-    "إجمالي الأجهزة المسجلة" +
-    "</div>" +
-    `
-            ` +
-    '<div class="stats-mini-icon">' +
-    '<i class="fas fa-server">' +
-    "</i>" +
-    "</div>" +
-    `
-          ` +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-value">' +
-    `${data.totalDevices}` +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-sub">' +
-    "كل جهاز ياخذ معرف ثابت مستقل داخل قاعدة البيانات." +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-chip">' +
-    '<i class="fas fa-link">' +
-    "</i>" +
-    " مشترك بين كل الأجهزة" +
-    "</div>" +
-    `
-        ` +
-    "</div>" +
-    `
-
-        ` +
-    '<div class="stats-card">' +
-    `
-          ` +
-    '<div class="stats-card-head">' +
-    `
-            ` +
-    '<div class="stats-card-label">' +
-    "عنوان جهازك الحالي" +
-    "</div>" +
-    `
-            ` +
-    '<div class="stats-mini-icon">' +
-    '<i class="fas fa-id-badge">' +
-    "</i>" +
-    "</div>" +
-    `
-          ` +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-value" style="font-size:20px;line-height:1.5;word-break:break-all;">' +
-    `${data.currentDeviceId}` +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-sub">' +
-    "هذا معرف ثابت لهذا الجهاز داخل النظام، بينما كل فتح جديد يحتسب زيارة جديدة أيضاً." +
-    "</div>" +
-    `
-          ` +
-    '<div class="stats-chip">' +
-    '<i class="fas fa-fingerprint">' +
-    "</i>" +
-    " ثابت لهذا الجهاز" +
-    "</div>" +
-    `
-        ` +
-    "</div>" +
-    `
-      ` +
-    "</div>" +
-    `
-
-      ` +
-    '<div class="stats-footer">' +
-    `آخر تحديث: ${data.updatedAt}` +
-    "</div>" +
-    `
-    `;
-}
-
-function renderStatsError(message) {
-  const modal = document.getElementById("statsModal");
-  const body = document.getElementById("statsBody");
-  if (!modal || !body) return;
-
-  modal.classList.add("show");
-  modal.style.display = "flex";
-  modal.setAttribute("aria-hidden", "false");
-  body.innerHTML =
-    `
-      ` +
-    '<div class="stats-error-box">' +
-    `
-        ` +
-    '<div class="stats-error-icon">' +
-    `
-          ` +
-    '<i class="fas fa-circle-exclamation">' +
-    "</i>" +
-    `
-        ` +
-    "</div>" +
-    `
-        ` +
-    '<div class="stats-error-title">' +
-    "تعذّر جلب الإحصائيات" +
-    "</div>" +
-    `
-        ` +
-    '<div class="stats-error-text">' +
-    `${message || "صار خلل أثناء قراءة البيانات من Firebase. جرّب التحديث مرة ثانية."}` +
-    "</div>" +
-    `
-        ` +
-    '<div class="stats-error-actions">' +
-    `
-          ` +
-    '<button class="stats-retry-btn" onclick="refreshStatsFromFirebase()">' +
-    `
-            ` +
-    '<i class="fas fa-rotate-right">' +
-    "</i>" +
-    `
-            إعادة المحاولة
-          ` +
-    "</button>" +
-    `
-          ` +
-    '<button class="stats-close-secondary" onclick="closeStatsModal()">' +
-    `
-            ` +
-    '<i class="fas fa-xmark">' +
-    "</i>" +
-    `
-            إغلاق
-          ` +
-    "</button>" +
-    `
-        ` +
-    "</div>" +
-    `
-      ` +
-    "</div>" +
-    `
-    `;
-}
-
-window.refreshStatsFromFirebase = async function () {
-  try {
-    showStatsLoading();
-    const data = await fetchStatsSnapshot();
-    renderStatsContent(data);
-  } catch (err) {
-    console.error("refreshStatsFromFirebase:", err);
-    renderStatsError(
-      "ما قدرنا نجيب البيانات الآن من Firebase. تأكد من الإنترنت أو أعد المحاولة.",
-    );
-  }
-};
-
-window.openStatsModal = async function () {
-  if (!canAccessStats()) {
-    alert("هذه الخاصية تتطلب تسجيل الدخول أولاً");
-    return;
-  }
-  showStatsLoading();
-  await window.refreshStatsFromFirebase();
-};
-
-window.closeStatsModal = function () {
-  const modal = document.getElementById("statsModal");
-  if (!modal) return;
-  modal.classList.remove("show");
-  modal.style.display = "none";
-  modal.setAttribute("aria-hidden", "true");
-  syncGlobalModalLock();
-};
 
 function setRequestStatus(message, type) {
   const box = document.getElementById("requestStatusBox");
@@ -73579,6 +73167,29 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
 
 
 
+<style id="assal-exit-web-v1-style">
+#assalExitConfirmOverlay[hidden]{display:none!important}
+#assalExitConfirmOverlay{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;box-sizing:border-box;padding:16px;background:rgba(2,7,15,.86);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);direction:rtl;font-family:Cairo,sans-serif;color:#e8f4fc;overscroll-behavior:contain}
+#assalExitConfirmOverlay *{box-sizing:border-box;font-family:inherit}
+#assalExitConfirmOverlay .axe-card{width:min(100%,380px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #3b5d72;border-radius:20px;background:#101d2e;box-shadow:0 24px 80px rgba(0,0,0,.72),0 0 0 1px rgba(124,218,216,.05);animation:axe-enter .17s ease-out both;text-align:right}
+#assalExitConfirmOverlay .axe-head{display:flex;align-items:center;gap:11px;padding:13px 15px;background:linear-gradient(115deg,#183f50,#142c40);border-bottom:1px solid #35536a}
+#assalExitConfirmOverlay .axe-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:12px;background:#1a4353;border:1px solid #34717d;color:#81dfdb}
+#assalExitConfirmOverlay .axe-heading{flex:1;min-width:0}
+#assalExitConfirmOverlay .axe-kicker{display:block;font-size:10px;font-weight:600;line-height:1.55;color:#8ab9c5}
+#assalExitConfirmOverlay .axe-title{margin:2px 0 0;font-size:15px;line-height:1.65;font-weight:800;color:#edf6fb}
+#assalExitConfirmOverlay button{appearance:none;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;margin:0;font:700 13px/1.5 Cairo,sans-serif;box-shadow:none;text-transform:none;letter-spacing:normal;transition:filter .15s,background .15s}
+#assalExitConfirmOverlay button:focus-visible{outline:2px solid #8ae3dd;outline-offset:2px}
+#assalExitConfirmOverlay button:active{filter:brightness(.85)}
+#assalExitConfirmOverlay .axe-close{flex:0 0 32px;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid #a34a58;background:#782b3c;color:white}
+#assalExitConfirmOverlay .axe-body{padding:21px 16px 19px;text-align:center}
+#assalExitConfirmOverlay .axe-question{margin:0;color:#e9f3fb;font-size:16px;font-weight:800;line-height:1.75}
+#assalExitConfirmOverlay .axe-note{margin:6px 0 0;color:#a6bace;font-size:12px;font-weight:500;line-height:1.8}
+#assalExitConfirmOverlay .axe-footer{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:12px 14px;background:#0d1929;border-top:1px solid #35536a}
+#assalExitConfirmOverlay .axe-action{min-height:43px;padding:8px 10px;border-radius:10px;border:1px solid #3b5a70;background:#1c3043;color:#edf6fb}
+#assalExitConfirmOverlay .axe-exit{background:linear-gradient(135deg,#873042,#692333);border-color:#a34a58;color:#fff}
+@keyframes axe-enter{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#assalExitConfirmOverlay .axe-card{animation:none}}
+</style>
 <script id="assal-step-back-navigation-final">
 (function () {
   'use strict';
@@ -73594,6 +73205,37 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
   // Only the new Android host opts in. Older APKs and browsers retain history navigation.
   let nativeMode = false;
   try { nativeMode = window.Android?.assalUsesNativeBackV2?.() === true; } catch (_) {}
+
+  // Native-only exit UI. The token stays in this closure and is consumed by Android.
+  let exitRoot = null, exitToken = '', exitPreviousFocus = null;
+  function exitVisible() { return !!exitRoot && !exitRoot.hidden; }
+  function closeExit(confirmed = false) {
+    if (!exitVisible()) return;
+    const proof = exitToken, previous = exitPreviousFocus;
+    exitToken = ''; exitPreviousFocus = null; exitRoot.hidden = true;
+    try { window.Android?.assalResolveExitV1?.(proof, confirmed === true); } catch (_) {}
+    if (!confirmed) requestAnimationFrame(() => { if (!exitVisible() && previous?.isConnected && !previous.closest('[inert]')) previous.focus({preventScroll:true}); });
+  }
+  function openExit(proof) {
+    if (typeof proof !== 'string' || !/^[a-f0-9-]{36}$/.test(proof) || typeof window.Android?.assalResolveExitV1 !== 'function') return false;
+    if (!exitRoot) {
+      const root = document.createElement('div'); root.id = 'assalExitConfirmOverlay'; root.hidden = true;
+      root.setAttribute('role','dialog'); root.setAttribute('aria-modal','true'); root.setAttribute('aria-labelledby','assalExitTitle'); root.setAttribute('aria-describedby','assalExitQuestion');
+      root.innerHTML = `<section class="axe-card" dir="rtl"><div class="axe-head"><span class="axe-icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l-5 0a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5M9 10h12m-5-5 5 5-5 5" transform="translate(0 2)"/></svg></span><div class="axe-heading"><span class="axe-kicker">ASSAL · تأكيد الإغلاق</span><div role="heading" aria-level="2" class="axe-title" id="assalExitTitle">الخروج من تطبيق عسل</div></div><button type="button" class="axe-close" aria-label="إغلاق"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="axe-body"><p class="axe-question" id="assalExitQuestion">هل تريد الخروج من التطبيق؟</p><p class="axe-note">يمكنك العودة إلى عسل في أي وقت.</p></div><div class="axe-footer"><button type="button" class="axe-action axe-exit">خروج</button><button type="button" class="axe-action axe-cancel">إلغاء</button></div></section>`;
+      root.querySelector('.axe-close').addEventListener('click', () => closeExit());
+      root.querySelector('.axe-cancel').addEventListener('click', () => closeExit());
+      root.querySelector('.axe-exit').addEventListener('click', () => closeExit(true));
+      root.addEventListener('click', e => { if (e.target === root) closeExit(); });
+      root.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeExit(); }
+        if (e.key === 'Tab') { const buttons = [...root.querySelectorAll('button')], i = buttons.indexOf(document.activeElement); e.preventDefault(); buttons[(i + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus(); }
+      });
+      document.body.append(root); exitRoot = root;
+    }
+    exitPreviousFocus = document.activeElement; exitToken = proof; exitRoot.hidden = false;
+    exitRoot.querySelector('.axe-cancel').focus({preventScroll:true});
+    return true;
+  }
 
   function shownButton(scope, query) {
     return [...scope.querySelectorAll(query)].find(el => visible(el) && !el.closest('[inert]')) || null;
@@ -73644,6 +73286,7 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
         step('[data-rs="back"]', 'repair-page') ||
         step('[data-auth="login"][aria-selected="false"]', 'repair-login') || step('[data-rs="close"]', 'repair');
     }
+    if (root.id === 'statsModal') return step('[data-ac-back]', 'center-detail') || step('.ac-x', 'center-close');
     if (root.id === 'assalLogoutConfirmOverlay') return step('#assalLogoutConfirmCancel', 'logout-cancel');
     if (root.id === 'adModal') return step('.ad-close', 'announcement');
     if (root.matches('.swal2-container')) {
@@ -73671,6 +73314,7 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
     return buttonStep(fallback, 'window-close');
   }
   function currentStep() {
+    if (exitVisible()) return { name: 'app-exit-cancel', run: () => closeExit() };
     const root = topWindow();
     // A mandatory screen without a dismissal control must not close anything behind it.
     if (root) return inWindow(root) || { name: 'protected-window', run() {} };
@@ -73745,6 +73389,7 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
   window.addEventListener('pagehide', () => { leaving = true; });
   window.addEventListener('pageshow', () => { leaving = false; schedule(); });
   const observer = new MutationObserver(changes => {
+    if (exitVisible() && [...document.querySelectorAll('.force-update-container')].some(visible)) closeExit();
     if (changes.some(change => {
       const node = change.target;
       if (!(node instanceof Element)) return false;
@@ -73755,14 +73400,16 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
     })) schedule();
   });
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'open', 'aria-hidden', 'style'] });
-  function nativeBack() {
+  function nativeBack(proof) {
     nativeMode = true;
     // A native press never consumes a synthetic browser-history entry.
     // Errors and protected dialogs must not be interpreted as permission to exit.
     try {
       if (leaving || !document.body || document.readyState === 'loading') return 'blocked';
+      if (exitVisible()) { closeExit(); return 'handled'; }
       if (performance.now() < busyUntil) return 'handled';
-      return back() ? 'handled' : 'root';
+      if (back()) return 'handled';
+      return openExit(proof) ? 'exit-dialog' : 'root';
     } catch (error) {
       console.error('ASSAL_NATIVE_BACK_ERROR', error);
       return 'blocked';
@@ -73861,3 +73508,39 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
+
+<style id="assal-owner-center-v1-style">
+#statsBtn[hidden]{display:none!important}
+#statsModal{padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom))!important;background:rgba(2,7,15,.83)!important;backdrop-filter:blur(5px);align-items:center;justify-content:center;color-scheme:dark}
+#statsModal .ac-shell{font-family:Cairo,sans-serif!important;box-sizing:border-box;width:min(940px,100%)!important;height:min(780px,calc(100dvh - 28px));max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)))!important;display:flex;flex-direction:column;overflow:hidden!important;transform:none!important;margin:0!important;padding:0!important;background:#0d1928;border:1px solid #30475b;border-radius:19px;box-shadow:0 22px 70px #0009;color:#eaf3fc;isolation:isolate;outline:none;text-align:right;line-height:1.55}
+#statsModal .ac-shell::before{display:none!important}
+#statsModal .ac-shell *{box-sizing:border-box;font-family:inherit}
+#statsModal .ac-shell i{font-family:"Font Awesome 6 Free","Font Awesome 5 Free"!important;font-weight:900}
+#statsModal .ac-shell button{font:inherit;cursor:pointer;color:inherit;box-shadow:none;text-transform:none;letter-spacing:normal;margin:0;min-width:0;min-height:0;position:static;line-height:1.45}
+#statsModal .ac-shell button:focus-visible{outline:2px solid #73d6cf;outline-offset:2px}
+#statsModal .ac-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 17px;background:linear-gradient(120deg,#142436,#183f4e);border-bottom:1px solid #304c5c;flex:none}
+#statsModal .ac-brand{display:flex;align-items:center;gap:10px;min-width:0}
+#statsModal .ac-logo{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;border:1px solid #3b7279;background:#1b4955;color:#8de5d9;font-size:20px;flex:none}
+#statsModal .ac-brand small{display:block;font:600 9px/1.4 Arial,sans-serif;letter-spacing:1.4px;color:#94c8cc;direction:ltr;text-align:right}
+#statsModal .ac-brand h3{font-size:20px;font-weight:800;color:#f0f7fc;line-height:1.5;margin:0}
+#statsModal .ac-x{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#742a39;border:1px solid #a64a59;color:#fff!important;flex:none}
+#statsModal .ac-status{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 17px;background:#101e2e;border-bottom:1px solid #22364a;font-size:11px;color:#a9bdcc;flex:none}
+#statsModal #acState{color:#83d8c5;display:flex;align-items:center;gap:6px;min-width:0}#statsModal #acState[data-tone="warn"]{color:#f2c389}#statsModal #acStamp{white-space:nowrap;font-variant-numeric:tabular-nums}
+#statsModal .ac-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:8px 12px;background:#101e2e;border-bottom:1px solid #263c50;flex:none}
+#statsModal .ac-tabs button{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 5px;border:1px solid transparent;border-radius:9px;background:transparent;color:#a9bdcf;font-size:12px;font-weight:700;white-space:nowrap}
+#statsModal .ac-tabs button[aria-selected="true"]{color:#a6f0e5;border-color:#39716f;background:#1b4147}
+#statsModal .ac-content{min-height:0;flex:1 1 0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3e6578 transparent;padding:14px 17px;outline:none}
+#statsModal .ac-foot{position:relative!important;inset:auto!important;width:auto!important;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 17px;border-top:1px solid #2a4054;background:#101e2e;font-size:11px;color:#9db4c7}
+#statsModal .ac-foot>div{display:flex;gap:7px}#statsModal .ac-foot button,#statsModal .ac-range button,#statsModal .ac-detail-top button{padding:7px 15px;border-radius:8px;background:#192d40;border:1px solid #365267;color:#dceaf4;font-size:12px;font-weight:700;white-space:nowrap}#statsModal .ac-foot button:last-child{background:#1c454c;border-color:#387475;color:#b1f4e6}#statsModal .ac-foot button:disabled{opacity:.6;cursor:default}
+#statsModal .ac-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 12px}
+#statsModal .ac-kpi{display:flex;flex-direction:column;align-items:stretch;text-align:right;gap:5px;padding:12px;min-height:103px!important;border:1px solid #2b4257;border-radius:12px;background:#152638;color:#eaf3fc;min-width:0}
+#statsModal button.ac-kpi:hover{border-color:#5b9699}#statsModal .ac-kpi span{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:11px;color:#b4c8d8;font-weight:600}#statsModal .ac-kpi i{color:#79c9c9;font-size:13px;flex:none}#statsModal .ac-kpi strong{font-size:26px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#statsModal .ac-kpi small{font-size:10px;color:#9eb6c9;line-height:1.5}#statsModal .ac-kpi[data-tone="green"] strong{color:#84e1c3}#statsModal .ac-kpi[data-tone="warn"] strong{color:#f5c48d}#statsModal .ac-kpi[data-tone="red"] strong{color:#f2a5aa}
+#statsModal .ac-hero{background:linear-gradient(115deg,#183d48,#172c3c);border:1px solid #37646c;border-radius:14px;padding:13px 15px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:12px}#statsModal .ac-hero h4{font-size:13px;margin:0;color:#c4e7e6}#statsModal .ac-hero strong{display:block;color:#93e6ce;font-size:35px;font-variant-numeric:tabular-nums;line-height:1.2}#statsModal .ac-hero small{font-size:10px;color:#aac5d0}#statsModal .ac-hero button{border:1px solid #46777b;background:#1b4349;border-radius:9px;padding:7px 10px;color:#b5f1e4;font-size:11px;white-space:nowrap}
+#statsModal .ac-panel{border:1px solid #2b4257;background:#132334;border-radius:13px;padding:12px;margin-bottom:10px;min-width:0}#statsModal .ac-panel h4{font-size:13px;margin:0 0 8px;color:#e7f1f9}#statsModal .ac-panel p,#statsModal .ac-note{font-size:11px;color:#a9bed0;margin:5px 0;line-height:1.7}#statsModal .ac-split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}#statsModal .ac-range{display:flex;gap:5px;align-items:center;justify-content:space-between;margin-bottom:8px}#statsModal .ac-range h4{margin:0}#statsModal .ac-range div{display:flex;gap:4px}#statsModal .ac-range button{padding:4px 8px;font-size:10px}#statsModal .ac-range button[aria-pressed="true"]{background:#1d454b;border-color:#458184;color:#b8f4e8}
+#statsModal .ac-chart{display:flex;gap:3px;align-items:stretch;height:128px;direction:ltr;padding:6px 0 0}#statsModal .ac-bar{display:flex;flex:1 1 0;min-width:0;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;position:relative}#statsModal .ac-bar b{font-size:9px;color:#bed2e0;font-weight:600;line-height:1}#statsModal .ac-bar span{display:block;width:min(80%,30px);min-height:2px;background:linear-gradient(0deg,#316a7f,#73c9c4);border-radius:4px 4px 1px 1px}#statsModal .ac-bar.is-missing span{background:#465365;opacity:.5}#statsModal .ac-bar small{font-size:9px;color:#9aafc1;line-height:1.2;white-space:nowrap}#statsModal .ac-chart.is-long .ac-bar{gap:2px}#statsModal .ac-chart.is-long .ac-bar small{font-size:8px}#statsModal .ac-chart.is-long .ac-bar b{display:none}
+#statsModal .ac-progress{display:flex;direction:ltr;height:9px;border-radius:20px;overflow:hidden;background:#2a4054;margin:9px 0}#statsModal .ac-progress span{height:100%;min-width:0}#statsModal .ac-legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:10px;color:#b9cbd9}#statsModal .ac-legend span{display:flex;align-items:center;gap:5px}#statsModal .ac-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+#statsModal .ac-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #263a4c;font-size:12px;min-width:0}#statsModal .ac-row:last-child{border-bottom:0}#statsModal .ac-row>div{min-width:0;overflow-wrap:anywhere}#statsModal .ac-row small{display:block;font-size:10px;color:#a4b9ca}#statsModal .ac-row b{font-variant-numeric:tabular-nums;color:#dcecf5}#statsModal .ac-detail-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}#statsModal .ac-detail-top h4{margin:0}#statsModal .ac-empty{padding:25px 9px;text-align:center;font-size:12px;color:#9eb7cc}#statsModal .ac-empty i{display:block;color:#7ac9c8;font-size:25px;margin-bottom:8px}#statsModal .ac-skeleton{min-height:100px;border-radius:12px;background:linear-gradient(100deg,#142638 20%,#20384a 50%,#142638 80%);background-size:200% 100%;animation:acShimmer 1.5s linear infinite}@keyframes acShimmer{to{background-position:-200% 0}}
+@media(max-width:650px){#statsModal .ac-shell{height:min(760px,calc(100dvh - 18px));border-radius:15px}#statsModal .ac-head{padding:10px 12px}#statsModal .ac-brand h3{font-size:17px}#statsModal .ac-logo{width:37px;height:37px;border-radius:10px;font-size:17px}#statsModal .ac-status{padding:6px 10px;font-size:10px}#statsModal .ac-tabs{gap:3px;padding:6px}#statsModal .ac-tabs button{gap:3px;font-size:10px;padding:8px 2px;flex-direction:column}#statsModal .ac-content{padding:10px}#statsModal .ac-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#statsModal .ac-kpi{padding:9px;min-height:89px!important}#statsModal .ac-kpi strong{font-size:23px}#statsModal .ac-split{grid-template-columns:1fr;gap:0}#statsModal .ac-foot{padding:7px 10px;font-size:9px}#statsModal .ac-foot button{padding:6px 10px}#statsModal .ac-hero strong{font-size:30px}#statsModal .ac-chart.is-long{gap:1px}}
+@media(max-height:420px){#statsModal .ac-head{padding:4px 10px}#statsModal .ac-logo{width:28px;height:28px;font-size:13px}#statsModal .ac-brand h3{font-size:15px}#statsModal .ac-tabs button{flex-direction:row;padding:4px}#statsModal .ac-foot{padding:4px 10px}}
+@media(prefers-reduced-motion:reduce){#statsModal .ac-skeleton{animation:none}}
+</style>
