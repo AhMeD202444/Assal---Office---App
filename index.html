@@ -18806,10 +18806,10 @@ body.assal-ads-editing{overflow:hidden!important}
 <div id="availabilityAdminModal" class="request-admin-modal" aria-hidden="true">
   <section class="request-admin-shell av2-shell" role="dialog" aria-modal="true" aria-label="استعلامات التوفر" dir="rtl">
     <header class="av2-head"><div class="av2-brand"><span class="av2-logo"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/><path d="m7.5 5 9 4"/></svg></span><div><small>ASSAL · AVAILABILITY</small><h3>استعلامات التوفر</h3><span id="av2Branch">إدارة الفروع</span></div></div><button type="button" class="av2-x" onclick="closeAvailabilityAdminModal()" aria-label="إغلاق"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
-    <div class="av2-status"><span id="av2Status">جارٍ المزامنة…</span><button id="availabilityAdminRefreshBtn" type="button" onclick="loadAvailabilityRequests()"><i class="fas fa-sync-alt"></i> تحديث</button></div>
+    <div class="av2-status"><span id="av2Status">جارٍ المزامنة…</span><button id="availabilityAdminRefreshBtn" type="button" aria-busy="false"><i class="fas fa-sync-alt" aria-hidden="true"></i> <span>تحديث</span></button></div>
     <div id="av2Kpis" class="av2-kpis"></div>
     <nav id="availabilityAdminTabsHost" class="av2-tabs" role="tablist"><button id="availabilityAdminActiveTabBtn" data-av2-tab="active" type="button" aria-selected="true">بانتظار الرد</button><button data-av2-tab="answered" type="button" aria-selected="false">تم الرد</button><button id="availabilityAdminArchiveTabBtn" data-av2-tab="archive" type="button" aria-selected="false">الأرشيف</button><button id="av2OwnerTab" data-av2-tab="report" type="button" aria-selected="false" hidden>متابعة الفروع</button></nav>
-    <div id="availabilityAdminSearchHost" class="av2-search"><i class="fas fa-search"></i><input id="availabilityAdminSearchInput" type="search" placeholder="اسم الزبون أو المادة أو الهاتف" autocomplete="off"></div>
+    
     <div id="av2Scroll" class="av2-scroll"><div id="availabilityAdminActivePanel" class="av2-list is-active"></div><div id="availabilityAdminArchivePanel" hidden></div><button id="av2More" type="button" class="av2-more" hidden>تحميل 100 استعلام أقدم</button></div>
     <footer class="av2-foot"><span id="av2Scope">—</span><button type="button" onclick="closeAvailabilityAdminModal()">تم</button></footer>
   </section>
@@ -27724,27 +27724,6 @@ function getTrackSearchConfig(kind) {
       activeViewGetter: () => currentAvailabilityTrackView,
       searchEnabled: false,
       emptyClass: "request-track-empty",
-      emptyText: {
-        active: "ماكو نتائج مطابقة داخل تبويب التوفر.",
-        archive: "ماكو نتائج مطابقة داخل أرشيف التوفر.",
-      },
-    },
-    availabilityAdmin: {
-      buttonId: "availabilityAdminRefreshBtn",
-      tabsHostId: "availabilityAdminTabsHost",
-      searchHostId: "availabilityAdminSearchHost",
-      inputId: "availabilityAdminSearchInput",
-      activePanelId: "availabilityAdminActivePanel",
-      archivePanelId: "availabilityAdminArchivePanel",
-      loadFn: "loadAvailabilityRequests",
-      activeViewGetter: () =>
-        document
-          .getElementById("availabilityAdminArchiveTabBtn")
-          ?.classList.contains("is-active")
-          ? "archive"
-          : "active",
-      searchEnabled: true,
-      emptyClass: "request-admin-empty",
       emptyText: {
         active: "ماكو نتائج مطابقة داخل تبويب التوفر.",
         archive: "ماكو نتائج مطابقة داخل أرشيف التوفر.",
@@ -47645,6 +47624,12 @@ html.low-end-device .update-success-shell{
   const AVAILABILITY_REQUEST_DUPLICATE_WINDOW_MS = 60 * 1000;
   const AVAILABILITY_REQUEST_LOCK_STORAGE_KEY = "availabilityRequestLocksV1";
   const pendingAvailabilityRequestKeys = new Set();
+  const av2Unconfirmed = new Map(); // Reuse the exact ID after an ambiguous network result in this session.
+  function av2Deadline(promise,ms=15000){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('انتهت مهلة الاتصال')),ms);})]).finally(()=>clearTimeout(timer));}
+  async function av2ConfirmDelivery(id,deviceId){
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
+    try{const response=await fetch('https://purple-frog-c3b8.ahmed-al-bayatii-90.workers.dev/availability-v2/confirm-delivery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,deviceId}),signal:ctl.signal,cache:'no-store'});const r=await response.json();if(!response.ok||!r.ok||r.notificationQueued!==true)throw Error(r.error||'لم يتأكد تسجيل الإشعار');return r;}finally{clearTimeout(timer);}
+  }
   let currentAvailabilityAdminView = "active";
   let currentAvailabilityTrackView = "active";
 
@@ -47777,7 +47762,8 @@ html.low-end-device .update-success-shell{
         return (
           reqDeviceId === safeDeviceId &&
           reqKey === targetKey &&
-          reqTime >= minCreatedAt
+          !req.customerDeleted && !req.cancelledAt &&
+          (reqTime >= minCreatedAt || (req.deliveryV2===true && req.notificationConfirmed!==true && reqTime>=Date.now()-15*60000))
         );
       }) || null
     );
@@ -47795,8 +47781,13 @@ html.low-end-device .update-success-shell{
     const root=ref(db,AVAILABILITY_REQUEST_PATH);
     const id=deviceId || (!isAdminUser()?getDeviceId():null);
     const source=id?query(root,orderByChild('deviceId'),equalTo(id)):query(root,orderByKey(),limitToLast(101));
-    const snap=await get(source);
-    return Object.values(snap.val()||{}).filter(r=>r&&(!id||r.deviceId===id)).sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));
+    let snap;
+    try { snap=await av2Deadline(get(source),10000); }
+    catch (error) { // Existing legacy read permissions only; keep customer filtering.
+      snap=await av2Deadline(get(root),10000);
+    }
+    const rows=Object.values(snap.val()||{}).filter(r=>r&&(!id||r.deviceId===id)).sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));
+    return id?rows:rows.slice(0,101);
   }
 
   async function getCustomerProfileForAvailability() {
@@ -47849,27 +47840,11 @@ html.low-end-device .update-success-shell{
       }
     } catch (err) {
       console.error("refreshAvailabilityRequestCount:", err);
-      if (adminBadge) {
-        adminBadge.textContent = "0";
-        adminBadge.style.display = "none";
-      }
-      if (userBadge) {
-        userBadge.textContent = "0";
-        userBadge.style.display = "none";
-      }
+      // Keep the last confirmed counts during temporary read failures.
     }
   };
 
   function setAvailabilityViewButtons() {
-    const adminRefreshBtn = document.getElementById(
-      "availabilityAdminRefreshBtn",
-    );
-    const adminActiveTab = document.getElementById(
-      "availabilityAdminActiveTabBtn",
-    );
-    const adminArchiveTab = document.getElementById(
-      "availabilityAdminArchiveTabBtn",
-    );
     const trackRefreshBtn = document.getElementById(
       "availabilityTrackRefreshBtn",
     );
@@ -47880,16 +47855,6 @@ html.low-end-device .update-success-shell{
       "availabilityTrackArchiveTabBtn",
     );
 
-    if (adminActiveTab)
-      adminActiveTab.classList.toggle(
-        "is-active",
-        currentAvailabilityAdminView === "active",
-      );
-    if (adminArchiveTab)
-      adminArchiveTab.classList.toggle(
-        "is-active",
-        currentAvailabilityAdminView === "archive",
-      );
     if (trackActiveTab)
       trackActiveTab.classList.toggle(
         "is-active",
@@ -47900,15 +47865,8 @@ html.low-end-device .update-success-shell{
         "is-active",
         currentAvailabilityTrackView === "archive",
       );
-    if (adminRefreshBtn) adminRefreshBtn.classList.remove("is-active");
     if (trackRefreshBtn) trackRefreshBtn.classList.remove("is-active");
 
-    const adminActivePanel = document.getElementById(
-      "availabilityAdminActivePanel",
-    );
-    const adminArchivePanel = document.getElementById(
-      "availabilityAdminArchivePanel",
-    );
     const trackActivePanel = document.getElementById(
       "availabilityTrackActivePanel",
     );
@@ -47916,16 +47874,6 @@ html.low-end-device .update-success-shell{
       "availabilityTrackArchivePanel",
     );
 
-    if (adminActivePanel)
-      adminActivePanel.classList.toggle(
-        "is-active",
-        currentAvailabilityAdminView === "active",
-      );
-    if (adminArchivePanel)
-      adminArchivePanel.classList.toggle(
-        "is-active",
-        currentAvailabilityAdminView === "archive",
-      );
     if (trackActivePanel)
       trackActivePanel.classList.toggle(
         "is-active",
@@ -48095,193 +48043,64 @@ ${actionText} ${safeBranch}`;
     );
   }
 
-  window.submitAvailabilityRequest = async function (
-    itemName,
-    itemCategory = "",
-  ) {
-    const safeItemName = String(itemName || "").trim();
-    const safeCategory = String(itemCategory || "").trim();
-    if (!safeItemName) return false;
-
-    if (isAdminUser()) {
-      return false;
-    }
-
-    if (!window.firebaseDB || !window.firebaseDB.db) {
-      return false;
-    }
-
-    let pendingLockKey = "";
-    let requestStored = false;
-
-    try {
-      const profile = await getCustomerProfileForAvailability();
-      const customerName = String(profile.name || "").trim();
-      const customerPhone = String(profile.phone || "").trim();
-      const customerAddress = String(profile.address || "").trim();
-      const deviceId = getDeviceId();
-      const now = Date.now();
-
-      if (!customerName || !customerPhone || !customerAddress) {
-        openCustomerProfileModal(profile || {});
-        return false;
+  window.submitAvailabilityRequest = async function (itemName,itemCategory="") {
+    const safeItemName=String(itemName||"").trim(),safeCategory=String(itemCategory||"").trim();
+    if(!safeItemName||isAdminUser())return false;
+    const toast=(text,tone='warning')=>window.showElegantTopToast?.(text,tone,3500);
+    if(!window.firebaseDB?.db||!navigator.onLine){toast('لا يوجد اتصال بالإنترنت. حاول مجدداً.');return false;}
+    const deviceId=getDeviceId(),key=buildAvailabilityRequestLockKey(deviceId,safeItemName,safeCategory);
+    if(pendingAvailabilityRequestKeys.has(key)){toast('جارٍ إرسال هذا الاستعلام، انتظر تأكيد الحفظ.');return false;}
+    pendingAvailabilityRequestKeys.add(key); // Only this invocation owns and releases the lock.
+    let saved=false;
+    try{
+      const profile=await av2Deadline(getCustomerProfileForAvailability(),10000);
+      const customerName=String(profile.name||'').trim(),customerPhone=String(profile.phone||'').trim(),customerAddress=String(profile.address||'').trim();
+      if(!customerName||!customerPhone||!customerAddress){openCustomerProfileModal(profile||{});return false;}
+      if(profile.blocked===true||isAdminUser()||getDeviceId()!==deviceId)throw Error('الحساب غير متاح');
+      const {db,ref,set,get,runTransaction}=window.firebaseDB;
+      let record=av2Unconfirmed.get(key);
+      if(record&&Date.now()-Number(record.createdAt)>15*60000){av2Unconfirmed.delete(key);record=null;}
+      const retrying=!!record;
+      if(!record){
+        const recent=await findRecentAvailabilityRequest(deviceId,safeItemName,safeCategory);
+        if(recent){
+          if(recent.deliveryV2!==true||recent.notificationConfirmed===true){showAvailabilityDuplicateToast();return false;}
+          record=recent;av2Unconfirmed.set(key,record);saved=true;
+        }
       }
-
-      pendingLockKey = buildAvailabilityRequestLockKey(
-        deviceId,
-        safeItemName,
-        safeCategory,
-      );
-      if (pendingAvailabilityRequestKeys.has(pendingLockKey)) {
-        showAvailabilityDuplicateToast();
-        return false;
+      if(!record){
+        const now=Date.now(),suffix=Array.from(crypto.getRandomValues(new Uint8Array(4)),n=>'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'[n%36]).join('');
+        const id='AVL-'+now.toString(36).toUpperCase()+'-'+suffix,msgId='MSG-'+now.toString(36).toUpperCase()+'-ASK';
+        const questionText=buildAvailabilityQuestionText(safeItemName,safeCategory);
+        record={reminderV1:true,deliveryV2:true,id,deviceId,name:customerName,phone:customerPhone,address:customerAddress,item:safeItemName,category:safeCategory,status:'new',createdAt:now,updatedAt:now,archivedForAdmin:false,archivedForBranches:{},customerArchived:false,customerDeleted:false,lastAvailabilityStatus:'pending',messages:{[msgId]:{id:msgId,senderRole:'customer',text:questionText,item:safeItemName,category:safeCategory,createdAt:now,seenByAdmin:false,seenByCustomer:true}}};
+        av2Unconfirmed.set(key,record);
       }
-
-      const localLockTs = getLocalAvailabilityRequestLockTs(
-        deviceId,
-        safeItemName,
-        safeCategory,
-      );
-      if (
-        localLockTs &&
-        now - localLockTs < AVAILABILITY_REQUEST_DUPLICATE_WINDOW_MS
-      ) {
-        showAvailabilityDuplicateToast();
-        return false;
+      const requestRef=ref(db,`${AVAILABILITY_REQUEST_PATH}/${record.id}`);
+      if(!saved){
+        // The pre-V2 single-record write is retained. Never overwrite a previously saved row on retry.
+        const existing=await av2Deadline(get(requestRef),10000);
+        if(existing.exists()){
+          const r=existing.val();if(r.deviceId!==deviceId||r.id!==record.id||r.cancelledAt||r.customerDeleted)throw Error('الاستعلام غير متاح');
+        }else if(retrying){
+          const result=await av2Deadline(runTransaction(requestRef,old=>old==null?record:undefined,{applyLocally:false}));
+          const r=result.snapshot.val();if(!r||r.id!==record.id||r.deviceId!==deviceId||r.cancelledAt||r.customerDeleted)throw Error('لم يتأكد حفظ الاستعلام');
+        }else await av2Deadline(set(requestRef,record));
+        saved=true;
       }
-
-      pendingAvailabilityRequestKeys.add(pendingLockKey);
-
-      const recentRequest = await findRecentAvailabilityRequest(
-        deviceId,
-        safeItemName,
-        safeCategory,
-        AVAILABILITY_REQUEST_DUPLICATE_WINDOW_MS,
-      );
-      if (recentRequest) {
-        setLocalAvailabilityRequestLock(
-          deviceId,
-          safeItemName,
-          safeCategory,
-          Number(recentRequest.createdAt || recentRequest.updatedAt || now),
-        );
-        showAvailabilityDuplicateToast();
-        return false;
-      }
-
-      const { db, ref, update } = window.firebaseDB;
-      const requestId =
-        "AVL-" +
-        now.toString(36).toUpperCase() +
-        "-" +
-        Math.random().toString(36).slice(2, 6).toUpperCase();
-      const msgId = "MSG-" + now.toString(36).toUpperCase() + "-ASK";
-      const questionText = buildAvailabilityQuestionText(
-        safeItemName,
-        safeCategory,
-      );
-
-      const requestRecord = {
-        reminderV1: true,
-        id: requestId,
-        deviceId,
-        name: customerName,
-        phone: customerPhone,
-        address: customerAddress,
-        item: safeItemName,
-        category: safeCategory,
-        status: "new",
-        createdAt: now,
-        updatedAt: now,
-        archivedForAdmin: false,
-        archivedForBranches: {},
-        customerArchived: false,
-        customerDeleted: false,
-        lastAvailabilityStatus: "pending",
-        messages: {
-          [msgId]: {
-            id: msgId,
-            senderRole: "customer",
-            text: questionText,
-            item: safeItemName,
-            category: safeCategory,
-            createdAt: now,
-            seenByAdmin: false,
-            seenByCustomer: true,
-          },
-        },
-      };
-      let needsEnrollment=false;
-      try {
-        await update(ref(db), {
-          [`${AVAILABILITY_REQUEST_PATH}/${requestId}`]: requestRecord,
-          [`availabilityReminderPendingV1/${requestId}`]: {createdAt:now},
-        });
-      } catch(err) {
-        // Preserve legacy request delivery if the new path is not writable by clients.
-        // A failed multi-path update is atomic; the existing id is reused, not duplicated.
-        const existing=await window.firebaseDB.get(ref(db,`${AVAILABILITY_REQUEST_PATH}/${requestId}`));
-        if(!existing.exists())await window.firebaseDB.set(ref(db,`${AVAILABILITY_REQUEST_PATH}/${requestId}`),requestRecord);
-        needsEnrollment=true;
-      }
-
-      requestStored = true;
-      if(needsEnrollment) {
-        const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8000);
-        try{const r=await fetch('https://purple-frog-c3b8.ahmed-al-bayatii-90.workers.dev/availability-v2/enroll',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:requestId,deviceId}),signal:ctl.signal});if(!r.ok||!(await r.json()).ok)throw Error('enroll');}
-        catch(_){window.showElegantTopToast?.('تم إرسال الاستعلام، لكن تعذّر تفعيل التذكير الآلي','warning',3500);}
-        finally{clearTimeout(timer);}
-      }
-      setLocalAvailabilityRequestLock(
-        deviceId,
-        safeItemName,
-        safeCategory,
-        now,
-      );
-
-      await queuePushNotificationEvent("availability_request_created", {
-        requestId,
-        targetRole: "admin",
-        item: safeItemName,
-        category: safeCategory,
-        requestKind: "availability",
-        ...window.buildAdminCustomerNotificationPayload({
-          customerName,
-          customerPhone,
-          deviceId,
-          body: questionText,
-          extraData: {
-            item: safeItemName,
-            category: safeCategory,
-            customerAddress,
-            requestKind: "availability",
-          },
-        }),
-        title: "استعلام توفر جديد",
-      });
-
-      await refreshAvailabilityRequestCount();
-      if (
-        document
-          .getElementById("availabilityTrackModal")
-          ?.classList.contains("show")
-      ) {
-        await loadCustomerAvailabilityRequests();
-      }
+      const confirmed=await av2ConfirmDelivery(record.id,deviceId);
+      if(confirmed.reminderEnrolled===true)av2Unconfirmed.delete(key);
+      setLocalAvailabilityRequestLock(deviceId,safeItemName,safeCategory,Date.now());
+      // Auxiliary reads cannot hold the submit button or turn a successful write into a failure.
+      Promise.resolve().then(()=>refreshAvailabilityRequestCount()).catch(()=>{});
+      if(document.getElementById('availabilityTrackModal')?.classList.contains('show'))Promise.resolve().then(()=>loadCustomerAvailabilityRequests()).catch(()=>{});
+      if(['skipped','failed_permanent'].includes(confirmed.status)){toast('الاستعلام محفوظ، لكن إرسال إشعار الإدارة لم يكتمل.');return false;}
+      if(confirmed.reminderEnrolled!==true){toast('تم حفظ الاستعلام وتسجيل الإشعار، لكن التذكير غير مؤكد.');return false;}
       return true;
-    } catch (err) {
-      if (pendingLockKey && !requestStored) {
-        clearLocalAvailabilityRequestLock(
-          getDeviceId(),
-          safeItemName,
-          safeCategory,
-        );
-      }
-      console.error("submitAvailabilityRequest:", err);
+    }catch(err){
+      console.error('submitAvailabilityRequest V2:',err);
+      toast(saved?'الاستعلام محفوظ، لكن لم يتأكد تسجيل الإشعار. اضغط إرسال مجدداً لإعادة المحاولة دون تكرار.':'لم يتأكد حفظ الاستعلام. تحقق من الإنترنت وحاول مجدداً.');
       return false;
-    } finally {
-      if (pendingLockKey) pendingAvailabilityRequestKeys.delete(pendingLockKey);
-    }
+    }finally{pendingAvailabilityRequestKeys.delete(key);}
   };
 
   window.archiveAvailabilityRequestForCustomer = async function (requestId) {
@@ -48495,7 +48314,7 @@ ${actionText} ${safeBranch}`;
   };
 
   // V2: retain legacy entry point / back navigation, but replace admin window rendering.
-  const av2={rows:new Map(),uid:'',branch:'',owner:false,verified:false,tab:'active',size:100,more:true,unsub:null,generation:0,loaded:false,busy:new Set(),details:new Set(),registered:0,registration:null,timer:0,reminderStats:{},statsAt:0,statsBusy:false};
+  const av2={rows:new Map(),uid:'',branch:'',owner:false,verified:false,tab:'active',size:100,more:true,unsub:null,generation:0,loaded:false,busy:new Set(),details:new Set(),registered:0,registration:null,timer:0,reminderStats:{},statsAt:0,statsBusy:false,refreshToken:0,refreshing:false,revision:0,fallbackBusy:false,fallbackAt:0,usingFallback:false};
   const av2By=id=>document.getElementById(id);
   const av2Open=()=>av2By('availabilityAdminModal')?.classList.contains('show');
   const av2UID=()=>window.assalSecureAuth?.getCurrentUid?.()||'';
@@ -48504,10 +48323,21 @@ ${actionText} ${safeBranch}`;
   function av2Kind(r,b=av2.branch){if(r.hiddenForBranchesV2?.[b])return 'hidden';if(r.cancelledAt||r.customerDeleted||r.archivedV2?.[b])return 'archive';if(av2Answer(r,b))return 'answered';if(r.reminderV1!==true&&isAvailabilityArchivedForBranch(r,b))return 'archive';return 'active';}
   function av2Status(text,warn=false){const e=av2By('av2Status');if(e){e.textContent=text;e.dataset.warn=warn?'1':'0';}}
   async function av2Api(action,data){await window.assalSecureAuth.waitUntilReady();const user=window.assalSecureAuth.getCurrentUser();if(!isAdminUser()||!user)throw Error('سجّل دخول الإدارة مجدداً.');const uid=user.uid,token=await user.getIdToken(),ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),25000);try{const response=await fetch('https://purple-frog-c3b8.ahmed-al-bayatii-90.workers.dev/availability-v2/'+action,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(data),signal:ctl.signal,cache:'no-store'});const r=await response.json();if(!response.ok||!r.ok)throw Error(r.error||'تعذّر الاتصال بخدمة التوفر.');if(!isAdminUser()||av2UID()!==uid)throw Error('تغيّر الحساب.');return r;}finally{clearTimeout(timer);}}
-  async function av2Register(force=false){if(!isAdminUser()||document.hidden||!navigator.onLine||!window.assalSecureAuth)return null;if(av2.registration)return av2.registration;const uid=av2UID();if(!force&&uid&&av2.uid===uid&&av2.verified&&Date.now()-av2.registered<6*3600000)return {branch:av2.branch,owner:av2.owner};const flight=(async()=>{const r=await av2Api('register',{deviceId:getDeviceId()});if(!isAdminUser())throw Error('تغيّر الحساب.');if(av2.uid!==av2UID()||av2.branch!==r.branch){av2.rows.clear();av2.loaded=false;av2.details.clear();av2.size=100;av2.reminderStats={};av2.statsAt=0;}av2.uid=av2UID();av2.branch=r.branch;av2.owner=r.owner===true;av2.verified=true;av2.registered=Date.now();return r;})();av2.registration=flight;try{return await flight;}finally{if(av2.registration===flight)av2.registration=null;}}
-  function av2Stop(){av2.generation++;av2.unsub?.();av2.unsub=null;clearInterval(av2.timer);av2.timer=0;}
+  async function av2Register(force=false){if(!isAdminUser()||document.hidden||!navigator.onLine||!window.assalSecureAuth)return null;if(av2.registration)return av2.registration;const uid=av2UID();if(!force&&uid&&av2.uid===uid&&av2.verified&&Date.now()-av2.registered<6*3600000)return {branch:av2.branch,owner:av2.owner};const flight=(async()=>{let r;try{r=await av2Api('register',{deviceId:getDeviceId()});}catch(error){r=await av2Api('verify',{});r.registrationFailed=true;}if(!isAdminUser())throw Error('تغيّر الحساب.');if(av2.uid!==av2UID()||av2.branch!==r.branch){av2.rows.clear();av2.loaded=false;av2.details.clear();av2.size=100;av2.reminderStats={};av2.statsAt=0;}av2.uid=av2UID();av2.branch=r.branch;av2.owner=r.owner===true;av2.verified=true;av2.registered=r.registrationFailed?0:Date.now();return r;})();av2.registration=flight;try{return await flight;}finally{if(av2.registration===flight)av2.registration=null;}}
+  function av2RefreshUI(state='idle'){
+    const b=av2By('availabilityAdminRefreshBtn');if(!b)return;
+    b.disabled=state==='busy';b.setAttribute('aria-busy',String(state==='busy'));b.dataset.state=state;
+    b.querySelector('i').className='fas '+({busy:'fa-circle-notch fa-spin',ok:'fa-check',error:'fa-exclamation-circle',idle:'fa-sync-alt'}[state]||'fa-sync-alt');
+    b.querySelector('span').textContent=({busy:'جارٍ التحديث…',ok:'تم التحديث',error:'أعد المحاولة',idle:'تحديث'}[state]||'تحديث');
+  }
+  function av2Stop(){av2.generation++;av2.refreshToken++;av2.refreshing=false;av2RefreshUI();av2.unsub?.();av2.unsub=null;av2.usingFallback=false;av2.fallbackAt=0;clearInterval(av2.timer);av2.timer=0;}
+  function av2Query(){const {db,ref,query,orderByKey,limitToLast}=window.firebaseDB||{};if(!db||!orderByKey)throw Error('خدمة البيانات غير جاهزة');return query(ref(db,AVAILABILITY_REQUEST_PATH),orderByKey(),limitToLast(av2.size+1));}
+  function av2ApplySnapshot(snap){const rows=Object.entries(snap.val()||{}).filter(([id,r])=>av2Id(id)&&r&&r.id===id).sort(([a],[b])=>b.localeCompare(a));av2.more=rows.length>av2.size;av2.rows=new Map(rows.slice(0,av2.size));av2.loaded=true;av2.revision++;av2Status((navigator.onLine?'مزامنة مباشرة · ':'بيانات محلية · ')+new Date().toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}));av2Render();av2Badge();}
+  async function av2FallbackRead(){const uid=av2.uid,generation=av2.generation,revision=av2.revision;if(!av2Open()||!av2.verified||av2.fallbackBusy)return false;av2.fallbackBusy=true;av2.fallbackAt=Date.now();try{const r=await av2Api('list',{size:Math.min(av2.size+1,1001)});if(!av2Open()||generation!==av2.generation||uid!==av2UID()||r.branch!==av2.branch)return false;if(av2.revision!==revision)return true;av2ApplySnapshot({val:()=>r.rows});av2.usingFallback=true;av2Status('مزامنة عبر السيرفر · '+new Date().toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}));return true;}catch(e){if(av2Open()&&generation===av2.generation)av2Status('تعذّر جلب الاستعلامات · '+(e.message||''),true);return false;}finally{av2.fallbackBusy=false;}}
+  function av2StartTimer(){clearInterval(av2.timer);av2.timer=setInterval(()=>{if(!av2Open()){av2Stop();return;}if(!isAdminUser()||av2UID()!==av2.uid){window.closeAvailabilityAdminModal();return;}if(!document.hidden){av2Render();av2LoadStats();if(av2.usingFallback||!av2.loaded)av2FallbackRead();}},30000);}
+
   function av2AuthChanged(){if(!isAdminUser()||(av2.uid&&av2UID()&&av2UID()!==av2.uid)){av2Stop();av2.rows.clear();av2.loaded=false;av2.verified=false;av2.uid='';av2.registered=0;av2.reminderStats={};av2.statsAt=0;if(av2Open())window.closeAvailabilityAdminModal();return;}if(isAdminUser()&&!document.hidden)av2Register().catch(()=>{});}
-  function av2Listen(){av2.unsub?.();av2.unsub=null;const n=++av2.generation;if(!av2Open()||!av2.verified)return;const {db,ref,query,orderByKey,limitToLast,onValue}=window.firebaseDB||{};if(!db||!orderByKey){av2Status('خدمة البيانات غير جاهزة',true);return;}av2Status(av2.loaded?'جارٍ المزامنة…':'جارٍ جلب الاستعلامات…');av2.unsub=onValue(query(ref(db,AVAILABILITY_REQUEST_PATH),orderByKey(),limitToLast(av2.size+1)),snap=>{if(n!==av2.generation||!av2Open()||av2UID()!==av2.uid||!isAdminUser())return;const rows=Object.entries(snap.val()||{}).filter(([id,r])=>av2Id(id)&&r&&r.id===id).sort(([a],[b])=>b.localeCompare(a));av2.more=rows.length>av2.size;av2.rows=new Map(rows.slice(0,av2.size));av2.loaded=true;av2Status((navigator.onLine?'مزامنة مباشرة · ':'بيانات محلية · ')+new Date().toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}));av2Render();av2Badge();},()=>{if(n!==av2.generation)return;av2Status(av2.loaded?'تعذّر الاتصال · آخر بيانات ناجحة':'تعذّر جلب الاستعلامات',true);av2Render();});}
+  function av2Listen(){av2.unsub?.();av2.unsub=null;const n=++av2.generation;if(!av2Open()||!av2.verified)return;try{const q=av2Query();av2Status(av2.loaded?'جارٍ المزامنة…':'جارٍ جلب الاستعلامات…');av2.unsub=window.firebaseDB.onValue(q,snap=>{if(n!==av2.generation||!av2Open()||av2UID()!==av2.uid||!isAdminUser())return;av2.usingFallback=false;av2ApplySnapshot(snap);},()=>{if(n!==av2.generation)return;av2.unsub=null;av2.usingFallback=true;av2Status('جارٍ الجلب عبر السيرفر…');av2FallbackRead();});}catch(e){av2.usingFallback=true;av2FallbackRead();}}
   async function av2LoadStats(){if(!av2Open()||!av2.verified||av2.statsBusy||Date.now()-av2.statsAt<60000)return;const uid=av2.uid,branch=av2.branch;av2.statsBusy=true;try{const r=await av2Api('stats',{size:Math.min(av2.size,500)});if(av2Open()&&av2.uid===uid&&av2.branch===branch){av2.reminderStats=r.stats||{};av2.statsAt=Date.now();av2Render();}}catch(_){/* optional diagnostics must never block the requests */}finally{av2.statsBusy=false;}}
   function av2Badge(){const badge=av2By('availabilityAdminCount');if(!badge||!isAdminUser()||!av2.loaded)return;const count=[...av2.rows.values()].filter(r=>av2Kind(r)==='active').length;badge.textContent=String(count)+(av2.more?'+':'');badge.style.display=count?'flex':'none';}
   function av2Age(at){const m=Math.max(0,Math.floor((Date.now()-Number(at||Date.now()))/60000));return m<1?'الآن':m<60?m+' د':m<1440?Math.floor(m/60)+' س':Math.floor(m/1440)+' يوم';}
@@ -48517,17 +48347,33 @@ ${actionText} ${safeBranch}`;
    return `<article class="av2-card ${late?'av2-late':''}" data-request-id="${id}"><div class="av2-cardhead"><div><strong>${escapeHtml(r.name||'بدون اسم')}</strong><small>${escapeHtml(r.phone||'—')} · ${escapeHtml(formatRequestTime(r.createdAt))}</small></div><span class="av2-pill" data-tone="${late?'late':a?'done':'normal'}">${status} · ${av2Age(r.createdAt)}</span></div><div class="av2-item" dir="auto">${escapeHtml(buildAvailabilityDisplayName(r.item,r.category))}</div>${late?'<p class="av2-hint">'+(r.reminderV1===true?(av2.reminderStats[r.id]?.count?'تذكيرات قَبِلها Firebase: '+av2.reminderStats[r.id].count:'مؤهل للتذكير الدوري ما دام الرد معلقاً.'):'استعلام قديم · غير مشمول بالتذكير الآلي.')+'</p>':''}${a?'<p class="av2-hint">وقت الرد: '+escapeHtml(formatRequestTime(a.createdAt))+' · خلال '+Math.max(0,Math.round((Number(a.createdAt)-Number(r.createdAt))/60000))+' د</p>':''}<div class="av2-actions">${kind==='active'?`<button data-av2-action="available" data-id="${id}" class="av2-yes" ${waiting?'disabled':''}>${waiting?'<i class="fas fa-circle-notch fa-spin"></i> جارٍ الحفظ':'<i class="fas fa-check-circle"></i> متوفر'}</button><button data-av2-action="unavailable" data-id="${id}" class="av2-no" ${waiting?'disabled':''}>${waiting?'جارٍ الحفظ':'<i class="fas fa-times-circle"></i> غير متوفر'}</button>`:kind==='answered'?`<button data-av2-action="archive" data-id="${id}" ${waiting?'disabled':''}>أرشفة</button>`:(a||cancelled)?`<button data-av2-action="hide" data-id="${id}" ${waiting?'disabled':''}>إخفاء من أرشيف الفرع</button>`:''}<button data-av2-action="details" data-id="${id}" aria-expanded="${av2.details.has(r.id)}">${av2.details.has(r.id)?'إخفاء التفاصيل':'عرض الردود'}</button></div>${details}</article>`;
   }
   function av2Report(rows){const branches=Object.keys(ASSAL_AVAILABILITY_BRANCH_LABELS);return '<p class="av2-hint">مؤشرات الاستعلامات المحمّلة فقط · متوسط زمن أول رد بالدقائق، والاستعلامات الملغاة مستبعدة.</p>'+branches.map(b=>{const valid=rows.filter(r=>!r.cancelledAt&&!r.customerDeleted&&(r.reminderV1===true||!isAvailabilityArchivedForBranch(r,b)||av2Answer(r,b))),answers=valid.map(r=>({r,a:av2Answer(r,b)})).filter(x=>x.a),dur=answers.map(x=>(Number(x.a.createdAt)-Number(x.r.createdAt))/60000).filter(n=>Number.isFinite(n)&&n>=0),pending=valid.length-answers.length,late=valid.filter(r=>!av2Answer(r,b)&&Date.now()-r.createdAt>=300000).length;return `<div class="av2-card"><div class="av2-cardhead"><strong>${escapeHtml(ASSAL_AVAILABILITY_BRANCH_LABELS[b])}</strong><span class="av2-pill">${dur.length?(dur.reduce((s,n)=>s+n,0)/dur.length).toFixed(1)+' د':'—'}</span></div><div class="av2-report"><span>تم الرد <b>${answers.length}</b></span><span>معلقة <b>${pending}</b></span><span>متأخرة <b>${late}</b></span></div><div class="av2-bar"><i style="width:${valid.length?100*answers.length/valid.length:0}%"></i></div></div>`;}).join('');}
-  function av2Render(reset=false){if(!av2Open())return;const panel=av2By('availabilityAdminActivePanel'),archive=av2By('availabilityAdminArchivePanel'),body=av2By('av2Scroll');if(!panel||!body)return;const scroll=body.scrollTop;archive.hidden=true;panel.classList.add('is-active');if(!av2.verified){panel.innerHTML='<div class="av2-empty">جارٍ التحقق من صلاحية الفرع…</div>';return;}av2By('av2Branch').textContent=ASSAL_AVAILABILITY_BRANCH_LABELS[av2.branch]||'فرع عسل';av2By('av2OwnerTab').hidden=!av2.owner;const rows=[...av2.rows.values()].sort((a,b)=>Number(b.createdAt)-Number(a.createdAt));const pending=rows.filter(r=>av2Kind(r)==='active'),answered=rows.filter(r=>av2Kind(r)==='answered'),late=pending.filter(r=>Date.now()-Number(r.createdAt)>=300000);av2By('av2Kpis').innerHTML=[['بانتظار الرد',pending.length],['متأخرة',late.length],['تم الرد',answered.length]].map(([l,v],i)=>`<div data-tone="${i===1?'late':'normal'}"><b>${av2.loaded?v:'—'}</b><span>${l}</span></div>`).join('');document.querySelectorAll('#availabilityAdminModal [data-av2-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.av2Tab===av2.tab)));const q=normalizeTrackSearchText(av2By('availabilityAdminSearchInput').value);const filtered=rows.filter(r=>av2Kind(r)===av2.tab&&(!q||normalizeTrackSearchText([r.name,r.phone,r.id,r.item,r.category].join(' ')).includes(q)));panel.innerHTML=!av2.loaded?'<div class="av2-empty"><i class="fas fa-circle-notch fa-spin"></i> جارٍ تحميل الاستعلامات…</div>':av2.tab==='report'&&av2.owner?av2Report(rows):filtered.length?filtered.map(av2Card).join(''):'<div class="av2-empty"><i class="fas fa-inbox"></i> لا توجد استعلامات في هذه القائمة المحمّلة.</div>';av2By('av2More').hidden=!av2.loaded||!av2.more;av2By('av2Scope').textContent=av2.loaded?'آخر '+rows.length+' استعلام'+(av2.more?' · حمّل الأقدم لعرض المزيد':' · جميع السجلات المقروءة'):'—';body.scrollTop=reset?0:scroll;}
+  function av2Render(reset=false){if(!av2Open())return;const panel=av2By('availabilityAdminActivePanel'),archive=av2By('availabilityAdminArchivePanel'),body=av2By('av2Scroll');if(!panel||!body)return;const scroll=body.scrollTop;archive.hidden=true;panel.classList.add('is-active');if(!av2.verified){panel.innerHTML='<div class="av2-empty">جارٍ التحقق من صلاحية الفرع…</div>';return;}av2By('av2Branch').textContent=ASSAL_AVAILABILITY_BRANCH_LABELS[av2.branch]||'فرع عسل';av2By('av2OwnerTab').hidden=!av2.owner;const rows=[...av2.rows.values()].sort((a,b)=>Number(b.createdAt)-Number(a.createdAt));const pending=rows.filter(r=>av2Kind(r)==='active'),answered=rows.filter(r=>av2Kind(r)==='answered'),late=pending.filter(r=>Date.now()-Number(r.createdAt)>=300000);av2By('av2Kpis').innerHTML=[['بانتظار الرد',pending.length],['متأخرة',late.length],['تم الرد',answered.length]].map(([l,v],i)=>`<div data-tone="${i===1?'late':'normal'}"><b>${av2.loaded?v:'—'}</b><span>${l}</span></div>`).join('');document.querySelectorAll('#availabilityAdminModal [data-av2-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.av2Tab===av2.tab)));const filtered=rows.filter(r=>av2Kind(r)===av2.tab);panel.innerHTML=!av2.loaded?'<div class="av2-empty"><i class="fas fa-circle-notch fa-spin"></i> جارٍ تحميل الاستعلامات…</div>':av2.tab==='report'&&av2.owner?av2Report(rows):filtered.length?filtered.map(av2Card).join(''):'<div class="av2-empty"><i class="fas fa-inbox"></i> لا توجد استعلامات في هذه القائمة المحمّلة.</div>';av2By('av2More').hidden=!av2.loaded||!av2.more;av2By('av2Scope').textContent=av2.loaded?'آخر '+rows.length+' استعلام'+(av2.more?' · حمّل الأقدم لعرض المزيد':' · جميع السجلات المقروءة'):'—';body.scrollTop=reset?0:scroll;}
   async function av2Action(action,id){if(!av2.verified||!av2Open()||!av2Id(id)||av2UID()!==av2.uid)return;if(action==='details'){if(av2.details.has(id))av2.details.delete(id);else{av2.details.add(id);if(!av2.rows.get(id)?.seenByBranches?.[av2.branch])av2Api('seen',{id}).catch(()=>{});}av2Render();return;}if(av2.busy.has(id))return;const row=av2.rows.get(id);if(!row)return;if(action==='hide'&&!confirm('إخفاء الاستعلام من أرشيف هذا الفرع فقط؟'))return;av2.busy.add(id);av2Render();try{const answer=['available','unavailable'].includes(action),r=await av2Api(answer?'answer':action,{id,...(answer?{state:action}:{})});if(av2UID()!==av2.uid||!av2.verified)return;if(r.row)av2.rows.set(id,r.row);av2Status(r.notificationQueued===false?'تم حفظ الرد، لكن تعذّر تسجيل إشعار الزبون':'تم حفظ العملية بنجاح',r.notificationQueued===false);av2Badge();}catch(e){av2Status(e.message||'تعذّر الحفظ',true);}finally{av2.busy.delete(id);av2Render();}}
-  window.openAvailabilityAdminModal=async function(){if(!isAdminUser())return;const m=av2By('availabilityAdminModal');if(!m)return;av2Stop();if(av2.uid!==av2UID()||!av2UID()){av2.rows.clear();av2.loaded=false;av2.verified=false;av2.size=100;av2.details.clear();av2.busy.clear();av2.reminderStats={};av2.statsAt=0;}av2.tab='active';currentAvailabilityAdminView='active';av2By('availabilityAdminSearchInput').value='';m.classList.add('show');m.setAttribute('aria-hidden','false');syncGlobalModalLock();av2Render(true);try{await av2Register(true);if(!av2Open())return;av2Render();av2Listen();av2LoadStats();av2.timer=setInterval(()=>{if(!av2Open()){av2Stop();return;}if(!isAdminUser()||av2UID()!==av2.uid){window.closeAvailabilityAdminModal();return;}if(!document.hidden){av2Render();av2LoadStats();}},30000);}catch(e){av2.verified=false;av2.rows.clear();av2.loaded=false;av2By('av2Kpis').replaceChildren();av2By('av2OwnerTab').hidden=true;av2Status(e.message||'تعذّر التحقق من الفرع',true);av2By('availabilityAdminActivePanel').innerHTML='<div class="av2-empty">تعذّر التحقق من صلاحية الفرع. أعد المحاولة.</div>';}};
+  window.openAvailabilityAdminModal=async function(){if(!isAdminUser())return;const m=av2By('availabilityAdminModal');if(!m)return;av2Stop();if(av2.uid!==av2UID()||!av2UID()){av2.rows.clear();av2.loaded=false;av2.verified=false;av2.size=100;av2.details.clear();av2.busy.clear();av2.reminderStats={};av2.statsAt=0;}av2.tab='active';currentAvailabilityAdminView='active';m.classList.add('show');m.setAttribute('aria-hidden','false');syncGlobalModalLock();av2Render(true);try{await av2Register(true);if(!av2Open())return;av2Render();av2Listen();av2LoadStats();av2StartTimer();}catch(e){av2.verified=false;av2.rows.clear();av2.loaded=false;av2By('av2Kpis').replaceChildren();av2By('av2OwnerTab').hidden=true;av2Status(e.message||'تعذّر التحقق من الفرع',true);av2By('availabilityAdminActivePanel').innerHTML='<div class="av2-empty">تعذّر التحقق من صلاحية الفرع. أعد المحاولة.</div>';}};
   window.closeAvailabilityAdminModal=function(){av2Stop();const m=av2By('availabilityAdminModal');m?.classList.remove('show');m?.setAttribute('aria-hidden','true');syncGlobalModalLock();};
-  window.switchAvailabilityAdminView=async function(view){av2.tab=['active','answered','archive','report'].includes(view)?view:'active';if(av2.tab==='report'&&!av2.owner)av2.tab='active';currentAvailabilityAdminView=av2.tab==='archive'?'archive':'active';av2Render(true);};
+  window.switchAvailabilityAdminView=async function(view){av2.tab=['active','answered','archive','report'].includes(view)?view:'active';if(av2.tab==='report'&&!av2.owner)av2.tab='active';currentAvailabilityAdminView=av2.tab==='archive'?'archive':'active';document.querySelectorAll('#availabilityAdminModal [data-av2-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.av2Tab===av2.tab)));av2Render(true);};
   window.renderAvailabilityAdminPanels=()=>av2Render();
-  window.loadAvailabilityRequests=async function(){if(!av2Open())return;if(!av2.verified){await window.openAvailabilityAdminModal();return;}av2Listen();};
+  window.loadAvailabilityRequests=async function(){
+    if(!av2Open()||av2.refreshing||!isAdminUser())return;
+    const ticket=++av2.refreshToken,started=Date.now();av2.refreshing=true;av2RefreshUI('busy');av2Status('جارٍ تحديث الاستعلامات…');
+    const alive=()=>ticket===av2.refreshToken&&av2Open()&&isAdminUser();let result='error',timeout;
+    try{
+      if(!navigator.onLine)throw Error('لا يوجد اتصال بالإنترنت');
+      if(!av2.verified){await av2Register(true);if(!alive())return;if(!av2.verified)throw Error('تعذّر التحقق من صلاحية الفرع');av2Render();av2Listen();av2StartTimer();}
+      const uid=av2.uid,generation=av2.generation,revision=av2.revision,q=av2Query();
+      let snap;try{snap=await av2Deadline(window.firebaseDB.get(q),10000);}catch(e){if(!alive())return;if(await av2FallbackRead()){result='ok';return;}throw e;}
+      if(!alive()||av2UID()!==uid||av2.generation!==generation)return;
+      if(!navigator.onLine)throw Error('انقطع الاتصال بالإنترنت');
+      if(av2.revision===revision)av2ApplySnapshot(snap); // do not replace a newer live snapshot
+      if(!av2.unsub)av2Listen();av2.statsAt=0;av2LoadStats();
+      av2Status('تم تحديث الاستعلامات · '+new Date().toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}));result='ok';
+    }catch(e){if(alive())av2Status((e.message||'تعذّر التحديث')+(av2.loaded?' · آخر بيانات محفوظة':''),true);}
+    finally{clearTimeout(timeout);if(ticket===av2.refreshToken){await new Promise(resolve=>setTimeout(resolve,Math.max(0,400-(Date.now()-started))));if(ticket===av2.refreshToken){av2.refreshing=false;av2RefreshUI(result);setTimeout(()=>{if(ticket===av2.refreshToken&&!av2.refreshing)av2RefreshUI();},1800);}}}
+  };
   window.sendAvailabilityAnswer=(id,state)=>av2Action(state,id);
   window.archiveAvailabilityRequestForAdmin=id=>av2Action('archive',id);
   window.deleteAdminArchivedAvailabilityRequest=id=>av2Action('hide',id);
-  document.addEventListener('DOMContentLoaded',()=>{const root=av2By('availabilityAdminModal');root?.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.av2Tab)window.switchAvailabilityAdminView(b.dataset.av2Tab);else if(b.dataset.av2Action)av2Action(b.dataset.av2Action,b.dataset.id);else if(b.id==='av2More'){av2.size+=100;av2.statsAt=0;av2Listen();av2LoadStats();}});av2By('availabilityAdminSearchInput')?.addEventListener('input',()=>av2Render(true));av2AuthChanged();});
+  document.addEventListener('DOMContentLoaded',()=>{const shell=av2By('availabilityAdminModal')?.querySelector('.av2-shell');shell?.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.av2Tab)window.switchAvailabilityAdminView(b.dataset.av2Tab);else if(b.dataset.av2Action)av2Action(b.dataset.av2Action,b.dataset.id);else if(b.id==='availabilityAdminRefreshBtn')window.loadAvailabilityRequests();else if(b.id==='av2More'&&!av2.refreshing){if(av2.usingFallback&&av2.size>=1000){av2Status('بلغت حد عرض 1000 استعلام عبر السيرفر. أعد المزامنة المباشرة لعرض الأقدم.',true);return;}av2.size+=100;av2.statsAt=0;av2Listen();av2LoadStats();}});av2AuthChanged();});
   document.addEventListener('assal:admin-state-changed',av2AuthChanged);window.addEventListener('storage',av2AuthChanged);window.addEventListener('online',av2AuthChanged);document.addEventListener('visibilitychange',av2AuthChanged);setInterval(av2AuthChanged,300000);
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -73172,3 +73018,11 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
 </style>
 
 <style id="assal-av2-landscape-compact">@media(max-height:420px){#availabilityAdminModal .av2-kpis{display:none}#availabilityAdminModal .av2-status{padding:2px 8px}#availabilityAdminModal .av2-status button{padding:3px 7px}#availabilityAdminModal .av2-tabs button{padding:3px 2px}#availabilityAdminModal .av2-foot button{padding:3px 7px}} </style>
+
+<style id="assal-av2-interaction-fix">
+#availabilityAdminModal #availabilityAdminRefreshBtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:100px!important;transition:background .16s,border-color .16s,color .16s;white-space:nowrap}
+#availabilityAdminModal #availabilityAdminRefreshBtn[data-state=busy]{opacity:1;color:#a5eee5;background:#1b4147;border-color:#39716f;cursor:wait}
+#availabilityAdminModal #availabilityAdminRefreshBtn[data-state=ok]{color:#a5eee5;border-color:#39716f}
+#availabilityAdminModal #availabilityAdminRefreshBtn[data-state=error]{color:#f2c389;border-color:#8d6650}
+#availabilityAdminModal .av2-tabs button:active,#availabilityAdminModal #availabilityAdminRefreshBtn:active{filter:brightness(1.23)}
+</style>
