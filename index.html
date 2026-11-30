@@ -48162,10 +48162,10 @@ ${actionText} ${safeBranch}`;
           return `<div class="avt-reply-row"><span>${escapeHtml(ASSAL_AVAILABILITY_BRANCH_LABELS[b].replace('مكتب عسل فرع ',''))}</span><b data-tone="${tone}">${escapeHtml(text)}</b></div>`;
         }).join('');
         const hasAdminReply = msgs.some((msg) => msg.senderRole === "admin");
-        const cancelAction = !req.cancelledAt && !req.customerDeleted && !Object.keys(ASSAL_AVAILABILITY_BRANCH_LABELS).every(b=>av2Answer(req,b)) && av2Id(req.id) ? `<button class="request-track-clear archive-btn" data-avt-cancel type="button" onclick="cancelAvailabilityRequestForCustomer('${escapeHtml(req.id)}')">إلغاء الاستعلام</button>` : '';
+        const cancelAction = !req.cancelledAt && !req.customerDeleted && !Object.keys(ASSAL_AVAILABILITY_BRANCH_LABELS).every(b=>av2Answer(req,b)) && av2Id(req.id) ? `<button class="avt-card-action" data-avt-cancel type="button" onclick="cancelAvailabilityRequestForCustomer('${escapeHtml(req.id)}')">إلغاء</button>` : '';
         const actions = archived
           ? '<div class="av2-actions avt-existing-actions">' +
-            `<button class="request-track-clear delete-btn" type="button" onclick="deleteCustomerArchivedAvailabilityRequest('${escapeHtml(req.id)}')">` +
+            `<button class="avt-card-action delete-btn" type="button" onclick="deleteCustomerArchivedAvailabilityRequest('${escapeHtml(req.id)}')">` +
             '<i class="fas fa-trash">' +
             "</i>" +
             " إخفاء من أرشيفي" +
@@ -48173,10 +48173,8 @@ ${actionText} ${safeBranch}`;
             "</div>"
           : hasAdminReply
             ? '<div class="av2-actions avt-existing-actions">' +
-              `<button class="request-track-clear archive-btn" type="button" onclick="archiveAvailabilityRequestForCustomer('${escapeHtml(req.id)}')">` +
-              '<i class="fas fa-box-archive">' +
-              "</i>" +
-              " أرشفة الاستعلام" +
+              `<button class="avt-card-action" type="button" onclick="archiveAvailabilityRequestForCustomer('${escapeHtml(req.id)}')">` +
+              "أرشفة" +
               "</button>" + cancelAction +
               "</div>"
             : cancelAction ? '<div class="av2-actions avt-existing-actions">'+cancelAction+'</div>' : "";
@@ -72989,7 +72987,7 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
 #availabilityTrackModal .avt-card .av2-item{padding:8px;background:#0e1e2e;border-radius:8px;font-size:13px;text-align:center;font-weight:800;color:#e8f4fc;white-space:normal;overflow-wrap:anywhere;line-height:1.55}
 #availabilityTrackModal .avt-action-row,#availabilityTrackModal .avt-existing-actions{display:flex;gap:5px;flex-wrap:wrap;min-width:0}
 #availabilityTrackModal .avt-existing-actions{display:contents}
-#availabilityTrackModal .avt-action-row button{flex:1 1 85px;width:auto!important;height:auto!important;padding:7px 5px!important;background:#192e41;border:1px solid #38556c;border-radius:8px;color:#eaf3fc;font-size:11px;font-weight:700;white-space:normal;box-shadow:none}
+#availabilityTrackModal .avt-action-row button{box-sizing:border-box;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:1 1 0;min-width:0!important;width:auto!important;height:auto!important;min-height:34px!important;padding:7px 5px!important;background:#192e41;border:1px solid #38556c;border-radius:8px!important;color:#eaf3fc;font-family:'Cairo',sans-serif!important;font-size:11px!important;font-weight:700!important;line-height:1.45!important;text-align:center;white-space:normal!important;overflow-wrap:anywhere;box-shadow:none!important;gap:4px!important;cursor:pointer;margin:0!important}
 #availabilityTrackModal .avt-action-row button[data-avt-cancel],#availabilityTrackModal .avt-action-row .delete-btn{background:#592b38;color:#ffc1c4;border-color:#884653}
 #availabilityTrackModal .avt-replies{display:block;min-width:0;margin:0;padding:0;max-height:none;overflow:visible}
 #availabilityTrackModal .avt-replies[hidden]{display:none!important}
