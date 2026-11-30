@@ -19766,6 +19766,16 @@ function getCurrentPushDeviceId() {
   }
 }
 
+// Read-only bridge to the existing push identity; never generate an ID for display.
+window.assalReadCurrentPushDeviceId = function () {
+  try {
+    const existing = String(localStorage.getItem("device_id") || "").trim();
+    if (!existing) return "";
+    const id = String(getCurrentPushDeviceId() || "").trim();
+    return id === existing ? id : "";
+  } catch (_) { return ""; }
+};
+
 function normalizeCustomerPhoneForNotification(value) {
   return String(value || "").replace(/\D+/g, "");
 }
@@ -71185,15 +71195,17 @@ html.modal-lock.assal-customer-profile-editable,body.modal-lock.assal-customer-p
     if(detailsAvatar){detailsAvatar.innerHTML=staff&& !id?'<i class="fas fa-user-shield"></i>':assalAccountMessengerPortrait(id);detailsAvatar.dataset.tone=assalAccountMessengerAvatarTone(id);}
     txt('assalAccountDetailsPhone',customer?.phone);
     txt('assalAccountDetailsId',id||(staff?.uid||''));
-    // Current device only: use the same ID as the existing native FCM registration.
+    // Current owner only; module-private push identity is exposed through a read-only bridge.
+    const ownDeviceRow=staff?.role==='owner' && typeof assalStaffIsOwner==='function' && assalStaffIsOwner() &&
+       String(staff.uid||'')!=='' && String(staff.uid||'')===String(window.assalSecureAuth?.getCurrentUid?.()||'');
     let currentDevice='';
-    if(staff?.role==='owner' && typeof canAccessStats==='function' && canAccessStats() &&
-       String(staff.uid||'')===String(window.assalSecureAuth?.getCurrentUid?.()||'') &&
-       typeof window.Android?.saveDeviceContext==='function'){
-      try{currentDevice=String(getCurrentPushDeviceId()||'').trim();}catch(_){}
+    if(ownDeviceRow){
+      try{currentDevice=String(window.assalReadCurrentPushDeviceId?.()||'').trim();}catch(_){}
     }
-    txt('assalOwnerCurrentDeviceId',currentDevice);
-    showRow('assalOwnerCurrentDeviceRow',!!currentDevice);
+    txt('assalOwnerCurrentDeviceId',currentDevice||'تعذّر جلب المعرّف');
+    showRow('assalOwnerCurrentDeviceRow',!!ownDeviceRow);
+    const deviceCopy=box.querySelector('[data-assal-copy="assalOwnerCurrentDeviceId"]');
+    if(deviceCopy)deviceCopy.disabled=!currentDevice;
     txt('assalAccountDetailsAddress',customer?.address);
     const branchNames={baqubah:'بعقوبة',tahrir:'التحرير',hay:'الحي',baladruz:'بلدروز',khalis:'الخالص'};
     if(staff){
@@ -73041,4 +73053,5 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
 #statsModal .ac-total-date{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#a4b9ca;font-size:10px;flex-wrap:wrap}
 #statsModal .ac-total-date b{font-size:11px;color:#dcecf5;font-weight:600;overflow-wrap:anywhere}
 </style>
+
 
