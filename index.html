@@ -48208,7 +48208,7 @@ ${actionText} ${safeBranch}`;
   };
 
   // V2: retain legacy entry point / back navigation, but replace admin window rendering.
-  const av2={rows:new Map(),uid:'',branch:'',owner:false,verified:false,tab:'active',size:100,more:true,unsub:null,generation:0,loaded:false,busy:new Set(),details:new Set(),registered:0,registration:null,timer:0,reminderStats:{},statsAt:0,statsBusy:false,refreshToken:0,refreshing:false,revision:0,fallbackBusy:false,fallbackAt:0,usingFallback:false};
+  const av2={rows:new Map(),uid:'',branch:'',owner:false,verified:false,tab:'active',size:100,more:true,unsub:null,generation:0,loaded:false,busy:new Set(),details:new Set(),registered:0,registration:null,timer:0,reminderStats:{},statsAt:0,statsBusy:false,refreshToken:0,refreshing:false,revision:0,fallbackBusy:false,fallbackAt:0,usingFallback:false,nativeFocus:null,nativeResumeAt:0};
   const av2By=id=>document.getElementById(id);
   const av2Open=()=>av2By('availabilityAdminModal')?.classList.contains('show');
   const av2UID=()=>window.assalSecureAuth?.getCurrentUid?.()||'';
@@ -48224,9 +48224,9 @@ ${actionText} ${safeBranch}`;
     b.querySelector('i').className='fas '+({busy:'fa-circle-notch fa-spin',ok:'fa-check',error:'fa-exclamation-circle',idle:'fa-sync-alt'}[state]||'fa-sync-alt');
     b.querySelector('span').textContent=({busy:'جارٍ التحديث…',ok:'تم التحديث',error:'أعد المحاولة',idle:'تحديث'}[state]||'تحديث');
   }
-  function av2Stop(){av2.generation++;av2.refreshToken++;av2.refreshing=false;av2RefreshUI();av2.unsub?.();av2.unsub=null;av2.usingFallback=false;av2.fallbackAt=0;clearInterval(av2.timer);av2.timer=0;}
+  function av2Stop(){av2.nativeFocus=null;av2.generation++;av2.refreshToken++;av2.refreshing=false;av2RefreshUI();av2.unsub?.();av2.unsub=null;av2.usingFallback=false;av2.fallbackAt=0;clearInterval(av2.timer);av2.timer=0;}
   function av2Query(){const {db,ref,query,orderByKey,limitToLast}=window.firebaseDB||{};if(!db||!orderByKey)throw Error('خدمة البيانات غير جاهزة');return query(ref(db,AVAILABILITY_REQUEST_PATH),orderByKey(),limitToLast(av2.size+1));}
-  function av2ApplySnapshot(snap){const rows=Object.entries(snap.val()||{}).filter(([id,r])=>av2Id(id)&&r&&r.id===id).sort(([a],[b])=>b.localeCompare(a));av2.more=rows.length>av2.size;av2.rows=new Map(rows.slice(0,av2.size));av2.loaded=true;av2.revision++;av2Status((navigator.onLine?'مزامنة مباشرة · ':'بيانات محلية · ')+new Date().toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}));av2Render();av2Badge();}
+  function av2ApplySnapshot(snap){const rows=Object.entries(snap.val()||{}).filter(([id,r])=>av2Id(id)&&r&&r.id===id).sort(([a],[b])=>b.localeCompare(a));av2.more=rows.length>av2.size;av2.rows=new Map(rows.slice(0,av2.size));av2.loaded=true;av2.revision++;av2Status((navigator.onLine?'مزامنة مباشرة · ':'بيانات محلية · ')+new Date().toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}));av2Render();av2Badge();av2FocusNativeRequest();}
   async function av2FallbackRead(){const uid=av2.uid,generation=av2.generation,revision=av2.revision;if(!av2Open()||!av2.verified||av2.fallbackBusy)return false;av2.fallbackBusy=true;av2.fallbackAt=Date.now();try{const r=await av2Api('list',{size:Math.min(av2.size+1,1001)});if(!av2Open()||generation!==av2.generation||uid!==av2UID()||r.branch!==av2.branch)return false;if(av2.revision!==revision)return true;av2ApplySnapshot({val:()=>r.rows});av2.usingFallback=true;av2Status('مزامنة عبر السيرفر · '+new Date().toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}));return true;}catch(e){if(av2Open()&&generation===av2.generation)av2Status('تعذّر جلب الاستعلامات · '+(e.message||''),true);return false;}finally{av2.fallbackBusy=false;}}
   function av2StartTimer(){clearInterval(av2.timer);av2.timer=setInterval(()=>{if(!av2Open()){av2Stop();return;}if(!isAdminUser()||av2UID()!==av2.uid){window.closeAvailabilityAdminModal();return;}if(!document.hidden){av2Render();av2LoadStats();if(av2.usingFallback||!av2.loaded)av2FallbackRead();}},30000);}
 
@@ -48245,7 +48245,34 @@ ${actionText} ${safeBranch}`;
   async function av2Action(action,id){if(!av2.verified||!av2Open()||!av2Id(id)||av2UID()!==av2.uid)return;if(action==='details'){if(av2.details.has(id))av2.details.delete(id);else{av2.details.add(id);if(!av2.rows.get(id)?.seenByBranches?.[av2.branch])av2Api('seen',{id}).catch(()=>{});}av2Render();return;}if(av2.busy.has(id))return;const row=av2.rows.get(id);if(!row)return;if(action==='hide'&&!confirm('إخفاء الاستعلام من أرشيف هذا الفرع فقط؟'))return;av2.busy.add(id);av2Render();try{const answer=['available','unavailable'].includes(action),r=await av2Api(answer?'answer':action,{id,...(answer?{state:action}:{})});if(av2UID()!==av2.uid||!av2.verified)return;if(r.row)av2.rows.set(id,r.row);av2Status(r.notificationQueued===false?'تم حفظ الرد، لكن تعذّر تسجيل إشعار الزبون':'تم حفظ العملية بنجاح',r.notificationQueued===false);av2Badge();}catch(e){av2Status(e.message||'تعذّر الحفظ',true);}finally{av2.busy.delete(id);av2Render();}}
   window.openAvailabilityAdminModal=async function(){if(!isAdminUser())return;const m=av2By('availabilityAdminModal');if(!m)return;av2Stop();if(av2.uid!==av2UID()||!av2UID()){av2.rows.clear();av2.loaded=false;av2.verified=false;av2.size=100;av2.details.clear();av2.busy.clear();av2.reminderStats={};av2.statsAt=0;}av2.tab='active';currentAvailabilityAdminView='active';m.classList.add('show');m.setAttribute('aria-hidden','false');syncGlobalModalLock();av2Render(true);try{await av2Register(true);if(!av2Open())return;av2Render();av2Listen();av2LoadStats();av2StartTimer();}catch(e){av2.verified=false;av2.rows.clear();av2.loaded=false;av2By('av2Kpis').replaceChildren();av2By('av2OwnerTab').hidden=true;av2Status(e.message||'تعذّر التحقق من الفرع',true);av2By('availabilityAdminActivePanel').innerHTML='<div class="av2-empty">تعذّر التحقق من صلاحية الفرع. أعد المحاولة.</div>';}};
   window.closeAvailabilityAdminModal=function(){av2Stop();const m=av2By('availabilityAdminModal');m?.classList.remove('show');m?.setAttribute('aria-hidden','true');syncGlobalModalLock();};
-  window.switchAvailabilityAdminView=async function(view){av2.tab=['active','answered','archive','report'].includes(view)?view:'active';if(av2.tab==='report'&&!av2.owner)av2.tab='active';currentAvailabilityAdminView=av2.tab==='archive'?'archive':'active';document.querySelectorAll('#availabilityAdminModal [data-av2-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.av2Tab===av2.tab)));av2Render(true);};
+  window.switchAvailabilityAdminView=async function(view){av2.nativeFocus=null;av2.tab=['active','answered','archive','report'].includes(view)?view:'active';if(av2.tab==='report'&&!av2.owner)av2.tab='active';currentAvailabilityAdminView=av2.tab==='archive'?'archive':'active';document.querySelectorAll('#availabilityAdminModal [data-av2-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.av2Tab===av2.tab)));av2Render(true);};
+  // Direct notification answers are committed by the Worker; RTDB remains the source of truth.
+  function av2FocusNativeRequest(){
+    const target=av2.nativeFocus;
+    if(!target||!av2Open()||!av2.verified||av2UID()!==av2.uid)return;
+    if(Date.now()>target.until){av2.nativeFocus=null;return;}
+    const row=av2.rows.get(target.id);if(!row)return;
+    const kind=av2Kind(row);av2.nativeFocus=null;
+    if(kind==='hidden')return;
+    if(av2.tab!==kind)window.switchAvailabilityAdminView(kind);
+    requestAnimationFrame(()=>{if(av2Open()&&av2UID()===av2.uid)focusNotificationTarget('#availabilityAdminActivePanel [data-request-id="'+cssEscapeSafe(target.id)+'"]');});
+  }
+  async function av2OpenNativeRequest(id){
+    if(!isAdminUser())return;
+    await window.openAvailabilityAdminModal();
+    if(!av2Open()||!av2.verified||!av2Id(id))return;
+    av2.nativeFocus={id,until:Date.now()+30000};av2FocusNativeRequest();
+  }
+  function av2NativeResume(){
+    if(document.hidden||!navigator.onLine||!isAdminUser()||!av2Open()||!av2.verified||av2UID()!==av2.uid)return;
+    if(Date.now()-av2.nativeResumeAt<2000)return;
+    av2.nativeResumeAt=Date.now();
+    // Reconcile a reply made from the notification shade, including when the live listener failed.
+    if(av2.usingFallback||!av2.loaded)av2FallbackRead();
+    else if(!av2.unsub)av2Listen();
+  }
+  window.addEventListener('assalPushHealthResume',av2NativeResume);
+  document.addEventListener('visibilitychange',av2NativeResume);
   window.renderAvailabilityAdminPanels=()=>av2Render();
   window.loadAvailabilityRequests=async function(){
     if(!av2Open()||av2.refreshing||!isAdminUser())return;
@@ -48487,15 +48514,7 @@ ${actionText} ${safeBranch}`;
         return true;
 
       case "availability_request_created":
-        await openAvailabilityAdminModal();
-        if (requestId)
-          setTimeout(
-            () =>
-              focusNotificationTarget(
-                `#availabilityAdminActivePanel [data-request-id="${cssEscapeSafe(requestId)}"], #availabilityAdminArchivePanel [data-request-id="${cssEscapeSafe(requestId)}"]`,
-              ),
-            260,
-          );
+        await av2OpenNativeRequest(requestId);
         return true;
 
       case "availability_request_admin_reply":
