@@ -47204,6 +47204,14 @@ html.low-end-device .update-success-shell{
     // Preserve the owner-authored release description in every visual stage.
   }
 
+  function hideInstallSection() {
+    updateState.installShown = false;
+    const installBtn = document.getElementById("appUpdateInstallBtn");
+    const hint = document.getElementById("appUpdateInstallHint");
+    if (installBtn) installBtn.style.display = "none";
+    if (hint) hint.style.display = "none";
+  }
+
   function showInstallSection() {
     if (updateState.installShown) return;
     updateState.installShown = true;
@@ -47326,7 +47334,7 @@ html.low-end-device .update-success-shell{
     );
     window.setTimeout(() => {
       try {
-        triggerInstall();
+        if (updateState.installShown && !updateState.started) triggerInstall();
       } catch (err) {
         console.error("auto trigger install failed:", err);
       }
@@ -47353,6 +47361,8 @@ html.low-end-device .update-success-shell{
   window.onNativeUpdateError = function (message) {
     console.error("native update error:", message);
     updateState.started = false;
+    hideInstallSection();
+    updateState.installUrl = null;
     showProgressSection();
     updateProgressUI(0, message || "تعذر تنزيل ملف التحديث.");
     setDownloadButtonState(
@@ -47368,8 +47378,6 @@ html.low-end-device .update-success-shell{
     ) {
       try {
         window.Android.installDownloadedApk();
-        const status = document.getElementById("appUpdateStatusText");
-        if (status) status.textContent = "جارٍ فتح شاشة التثبيت...";
         return;
       } catch (err) {
         console.error("triggerInstall native error:", err);
@@ -47399,7 +47407,7 @@ html.low-end-device .update-success-shell{
   async function downloadUpdateApk() {
     if (updateState.started) return;
     updateState.started = true;
-    updateState.installShown = false;
+    hideInstallSection();
     setDownloadButtonState(
       true,
       '<i class="fas fa-spinner fa-spin"></i><span>جاري التنزيل...</span>',
@@ -47407,8 +47415,7 @@ html.low-end-device .update-success-shell{
     showProgressSection();
     updateProgressUI(0, "جاري تهيئة تنزيل التحديث...");
 
-    const apkUrl =
-      updateState.remote?.apkUrl || APP_UPDATE_CONFIG.githubApkDirectUrl;
+    const apkUrl = String(updateState.remote?.apkUrl || "").trim();
     if (!apkUrl) {
       updateProgressUI(0, "تعذر العثور على رابط التحديث.");
       setDownloadButtonState(
@@ -47535,7 +47542,7 @@ html.low-end-device .update-success-shell{
 .force-update-notes{padding:12px;margin-bottom:12px;text-align:right;border:1px solid #819eb915;border-radius:16px;background:#08142366}.force-update-notes-label{display:block;font-size:10px;font-weight:700;color:#92adbf;margin-bottom:8px}.force-update-feature-list{display:grid;gap:8px;list-style:none;padding:0;margin:0}.force-update-feature{display:flex;align-items:flex-start;gap:9px;font-size:11px;line-height:1.8;font-weight:600;color:#dbe7f0}.force-update-feature-check{display:block;flex:0 0 18px;height:18px;margin-top:2px;text-align:center;border-radius:6px;background:#72aaba15;color:#8ccfcf;font:12px/18px sans-serif}
 .force-update-versions{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);gap:5px;align-items:center;margin-bottom:13px}.force-update-version-card{display:flex;flex-direction:column;gap:5px;padding:8px 5px;border-radius:13px;background:#ffffff03;border:1px solid #ffffff0a}.force-update-version-card span{font-size:10px;color:#91a6b9}.force-update-version-card strong{font:700 18px/1.4 sans-serif;direction:ltr;color:#d0dce6}.force-update-version-card.active{background:#4586a413;border-color:#749dbb30}.force-update-version-card.active strong{color:#b1dbe9}.force-update-version-arrow{font-size:18px;color:#66848f}
 .force-update-shell .force-update-footer{position:relative!important;inset:auto!important;transform:none!important;display:block!important;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:13px 18px 16px!important;background:#08142355!important;border-top:1px solid #a5c2d416;box-shadow:none!important;z-index:auto!important}
-.force-update-actions{position:relative;display:block;margin:0;padding:0}
+.force-update-actions{position:relative;display:flex;flex-direction:column;gap:8px;margin:0;padding:0}
 .force-update-shell .force-update-btn{position:relative!important;display:flex;align-items:center;justify-content:center;gap:10px;isolation:isolate;width:100%!important;height:47px!important;min-height:47px!important;margin:0!important;padding:0 14px!important;border:1px solid #93c6d54d!important;border-radius:13px!important;outline:0;color:#f4fbff!important;font:800 13px/1 'Cairo','Tajawal',sans-serif!important;overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .15s ease}
 .force-update-shell .force-update-btn.primary{background:linear-gradient(110deg,#246d80,#285c7b 70%,#284c6a)!important;box-shadow:inset 0 1px #ffffff22,0 5px 12px #0003!important}
 .force-update-shell .force-update-btn.success{background:linear-gradient(110deg,#246b60,#265c71)!important;border-color:#90d1bd44!important;box-shadow:inset 0 1px #ffffff20!important}
