@@ -47208,10 +47208,10 @@ html.low-end-device .update-success-shell{
     const link = document.getElementById("appUpdateRescue25Link");
     const url = new URL(updateState.remote.apkUrl);
     url.searchParams.set("assal_rescue", String(Date.now()));
-    // The existing 2.3 WebView handles intent: URLs as Android ACTION_VIEW intents.
-    // Do not fall back to the app's native updater; the copy option is independent.
-    if (link) link.href = "intent://" + url.host + url.pathname + url.search +
-      "#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end";
+    // Plain HTTPS attachment navigation uses the existing WebView DownloadListener.
+    // Legacy downloadDialog saves to public Downloads and requests a completion notification.
+    // No intent, market fallback, blob, or legacy startNativeApkUpdate call.
+    if (link) link.href = url.toString();
   }
 
   async function assalRescue25Copy() {
@@ -47590,7 +47590,7 @@ html.low-end-device .update-success-shell{
       <div class="force-update-official"><i class="fas fa-shield-alt" aria-hidden="true"></i> تحديث رسمي من مكتب عسل</div></div>
       <div class="force-update-footer" role="group" aria-label="تنزيل التحديث"><div class="force-update-actions"><button id="appUpdateDownloadBtn" class="force-update-btn primary" type="button"><span class="force-update-button-content"><i class="fas fa-download" aria-hidden="true"></i><span>تنزيل التحديث الآن</span></span><span id="appUpdateProgressWrap" class="force-update-progress-wrap" style="display:none"><span class="force-update-progress-track"><span id="appUpdateProgressFill" class="force-update-progress-fill"></span></span><span class="force-update-progress-head"><span class="force-update-loading-label">جاري التنزيل</span><span id="appUpdateProgressValue">0%</span></span></span></button><button id="appUpdateInstallBtn" class="force-update-btn success" type="button" style="display:none"><i class="fas fa-check-circle" aria-hidden="true"></i><span>تثبيت التحديث</span></button></div>
       <div id="appUpdateStatusText" class="force-update-status" role="status" aria-live="polite">يتم فتح شاشة التثبيت تلقائياً بعد التنزيل</div><div id="appUpdateInstallHint" class="force-update-hint" style="display:none">إذا لم تظهر شاشة التثبيت تلقائياً، اضغط تثبيت التحديث.</div>
-      ${assalRescue25Eligible(current, remote) ? `<div id="appUpdateRescue25" class="force-update-rescue25" hidden><a id="appUpdateRescue25Link" class="force-update-btn rescue25" href="#"><i class="fas fa-external-link-alt" aria-hidden="true"></i><span>تحميل التحديث بالطريقة البديلة</span></a><p id="appUpdateRescue25Note" role="status">نزّل التحديث من متصفح الهاتف وثبّته فوق عسل دون حذف التطبيق.</p><button id="appUpdateRescue25Copy" type="button" class="force-update-rescue25-copy"><i class="fas fa-copy" aria-hidden="true"></i> نسخ الرابط إذا لم يفتح المتصفح</button><input id="appUpdateRescue25Address" type="text" readonly hidden dir="ltr" aria-label="رابط التحديث الرسمي"></div>` : ""}</div><div class="force-update-signature">مكتب عسل لقطع غيار الهاتف المحمول</div>
+      ${assalRescue25Eligible(current, remote) ? `<div id="appUpdateRescue25" class="force-update-rescue25" hidden><a id="appUpdateRescue25Link" class="force-update-btn rescue25" href="#" target="_self"><i class="fas fa-download" aria-hidden="true"></i><span>تنزيل ملف التحديث مباشرة</span></a><p id="appUpdateRescue25Note" role="status" aria-live="polite">وافق على التنزيل (Yes)، وبعد اكتماله افتح ملف APK من إشعار التنزيل وثبّته فوق عسل دون حذفه.</p><button id="appUpdateRescue25Copy" type="button" class="force-update-rescue25-copy"><i class="fas fa-copy" aria-hidden="true"></i> نسخ الرابط عند تعذّر التنزيل</button><input id="appUpdateRescue25Address" type="text" readonly hidden dir="ltr" aria-label="رابط التحديث الرسمي"></div>` : ""}</div><div class="force-update-signature">مكتب عسل لقطع غيار الهاتف المحمول</div>
     </section>`;
   }
 
@@ -47719,9 +47719,20 @@ html.low-end-device .update-success-shell{
         const rescueCopy = document.getElementById("appUpdateRescue25Copy");
         if (rescueLink) rescueLink.addEventListener("click", event => {
           if (!window.__ASSAL_FORCE_UPDATE_ACTIVE__ ||
+              updateState.started ||
               !assalRescue25Eligible(updateState.current, updateState.remote) ||
-              document.getElementById("appUpdateRescue25")?.hidden !== false ||
-              !rescueLink.href.startsWith("intent://github.com/")) event.preventDefault();
+              document.getElementById("appUpdateRescue25")?.hidden !== false) {
+            event.preventDefault();
+            return;
+          }
+          // Refresh only the query, never change the published asset path.
+          const url = new URL(updateState.remote.apkUrl);
+          url.searchParams.set("assal_rescue", String(Date.now()));
+          rescueLink.href = url.toString();
+          const note = document.getElementById("appUpdateRescue25Note");
+          if (note) note.textContent = "اختر Yes في نافذة التنزيل. بعد اكتمال التحميل افتح إشعار التنزيل أو ملف app-release.apk من مجلد التنزيلات، ثم ثبّت التحديث دون حذف عسل.";
+          // Let the user-initiated HTTPS link reach the normal Android DownloadListener.
+          // The old bridge cannot report completion of this separate download to JavaScript.
         });
         if (rescueCopy) rescueCopy.addEventListener("click", assalRescue25Copy);
       },
