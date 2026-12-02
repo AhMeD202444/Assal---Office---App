@@ -47155,7 +47155,7 @@ html.low-end-device .update-success-shell{
     const badge = shell.querySelector(".force-update-badge");
     const subtitle = shell.querySelector(".force-update-subtitle");
     if (badge) badge.textContent = stage === "ready" ? "جاهز للتثبيت" : stage === "error" ? "إعادة المحاولة" : "جاري التحديث";
-    if (subtitle) subtitle.textContent = stage === "ready" ? "الخطوة الأخيرة لتحديث تطبيق عسل" : stage === "error" ? "تعذر التنزيل، يرجى إعادة المحاولة" : "يرجى الانتظار حتى يكتمل التنزيل";
+    // Preserve the owner-authored release description in every visual stage.
   }
 
   function showInstallSection() {
@@ -47223,8 +47223,7 @@ html.low-end-device .update-success-shell{
 
   function finalizeProgressAndShowInstall(successText, buttonHtml) {
     updateState.completionReady = true;
-    const elapsed = Date.now() - updateState.simulatedStartAt;
-    const remaining = Math.max(0, updateState.simulatedDurationMs - elapsed);
+    const remaining = 0;
     window.setTimeout(() => {
       stopSimulatedProgress();
       updateProgressUI(100, successText);
@@ -47385,8 +47384,7 @@ html.low-end-device .update-success-shell{
       }
     }
 
-    startSimulatedProgress();
-
+    // Use actual XHR progress only; unknown size remains at zero until completion.
     try {
       cleanupObjectUrl();
       const xhr = new XMLHttpRequest();
@@ -47458,16 +47456,13 @@ html.low-end-device .update-success-shell{
     const versionName = escapeUpdateText(remote.versionName, "-");
     const currentName = escapeUpdateText(current.versionName, "-");
     return `<section class="force-update-shell" dir="rtl" aria-label="تحديث تطبيق عسل">
-      <div class="force-update-topline"><span class="force-update-brand" aria-label="عسل ASSAL"><span class="force-update-logo-mark" aria-hidden="true"><span class="force-update-logo-glyph">ع</span></span><span class="force-update-logo-type"><b>عسل</b><small>ASSAL</small></span></span><span class="force-update-badge">تحديث مطلوب</span></div><div class="force-update-body">
-      <div class="force-update-orb-wrap" aria-hidden="true"><div class="force-update-icon"><svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M37 18a14 14 0 0 0-24-4l-4 5m0-10v10h10M11 30a14 14 0 0 0 24 4l4-5m0 10V29H29" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 31V18m-5 5 5-5 5 5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="force-update-small-version">v${versionName}</span></div>
-      <h2 class="force-update-title">${title}</h2><p class="force-update-subtitle">نسخة أحدث، وتجربة أفضل</p>
-      <div class="force-update-notes"><span class="force-update-notes-label">الجديد في هذا الإصدار</span><ul class="force-update-feature-list">${buildUpdateFeatures(remote)}</ul></div>
-      <div class="force-update-versions"><div class="force-update-version-card"><span>نسختك الحالية</span><strong>${currentName}</strong></div><span class="force-update-version-arrow" aria-hidden="true">←</span><div class="force-update-version-card active"><span>النسخة الجديدة</span><strong>${versionName}</strong></div></div>
-      </div><div class="force-update-footer" role="group" aria-label="تنزيل التحديث">
-      <div class="force-update-actions"><button id="appUpdateDownloadBtn" class="force-update-btn primary" type="button"><span class="force-update-button-content"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>تحديث الآن</span><span class="force-update-button-arrow" aria-hidden="true">←</span></span><span id="appUpdateProgressWrap" class="force-update-progress-wrap" style="display:none"><span class="force-update-progress-track"><span id="appUpdateProgressFill" class="force-update-progress-fill"></span></span><span class="force-update-progress-head"><span class="force-update-loading-label">جاري التنزيل</span><span id="appUpdateProgressValue">0%</span></span></span></button><button id="appUpdateInstallBtn" class="force-update-btn success" type="button" style="display:none"><span aria-hidden="true">✓</span><span>تثبيت التحديث</span><span aria-hidden="true">↗</span></button></div>
-      <div id="appUpdateStatusText" class="force-update-status" role="status" aria-live="polite"></div>
-      <div id="appUpdateInstallHint" class="force-update-hint" style="display:none">إذا لم تظهر شاشة التثبيت تلقائياً، اضغط تثبيت التحديث أو افتح الملف من التنزيلات.</div>
-      </div>
+      <div class="force-update-topline"><span class="force-update-brand">ASSAL PRICE PRO</span><span class="force-update-badge"><i class="fas fa-sync-alt" aria-hidden="true"></i> تحديث التطبيق</span></div>
+      <div class="force-update-hero" aria-hidden="true"><svg viewBox="0 0 320 120" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="assalUpdatePhone" x2="1" y2="1"><stop stop-color="#347c9b"/><stop offset="1" stop-color="#1b4964"/></linearGradient><linearGradient id="assalUpdateTile" x2="1" y2="1"><stop stop-color="#65e4c1"/><stop offset="1" stop-color="#168d92"/></linearGradient><pattern id="assalUpdateGrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#a1d5e8" stroke-opacity=".08"/></pattern></defs><rect width="320" height="120" fill="url(#assalUpdateGrid)"/><rect x="130" y="8" width="60" height="104" rx="12" fill="#0e3047" stroke="#92c8de" stroke-width="1.5"/><rect x="136" y="15" width="48" height="90" rx="7" fill="url(#assalUpdatePhone)"/><path d="M151 20H169" stroke="#8cb2c6" stroke-width="3" stroke-linecap="round"/><g fill="#94b9cd" opacity=".3"><rect x="143" y="32" width="34" height="7" rx="3"/><rect x="143" y="46" width="34" height="7" rx="3"/><rect x="143" y="60" width="34" height="7" rx="3"/></g><g class="force-update-circuit" fill="none" stroke="#71c7d5"><path d="M47 37H91L112 58H129M218 78H249L273 54"/><circle cx="47" cy="37" r="3" fill="#5de2c0"/><circle cx="273" cy="54" r="3" fill="#7acfed"/></g><g class="force-update-tile"><rect x="160" y="47" width="57" height="57" rx="13" fill="url(#assalUpdateTile)" stroke="#9cf6e0"/><path d="M188.5 60V82M178 72L188.5 82L199 72M176 89H201" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
+      <div class="force-update-body"><h2 class="force-update-title">${title}</h2><p class="force-update-subtitle">${escapeUpdateText(remote.message, "يتوفر الآن إصدار جديد من تطبيق عسل")}</p>
+      <div class="force-update-versions"><div class="force-update-version-card"><span>الإصدار الحالي</span><strong>${currentName}</strong></div><span class="force-update-version-arrow" aria-hidden="true">←</span><div class="force-update-version-card active"><span>الإصدار الجديد</span><strong>${versionName}</strong></div></div>
+      <div class="force-update-official"><i class="fas fa-shield-alt" aria-hidden="true"></i> تحديث رسمي من مكتب عسل</div></div>
+      <div class="force-update-footer" role="group" aria-label="تنزيل التحديث"><div class="force-update-actions"><button id="appUpdateDownloadBtn" class="force-update-btn primary" type="button"><span class="force-update-button-content"><i class="fas fa-download" aria-hidden="true"></i><span>تنزيل التحديث الآن</span></span><span id="appUpdateProgressWrap" class="force-update-progress-wrap" style="display:none"><span class="force-update-progress-track"><span id="appUpdateProgressFill" class="force-update-progress-fill"></span></span><span class="force-update-progress-head"><span class="force-update-loading-label">جاري التنزيل</span><span id="appUpdateProgressValue">0%</span></span></span></button><button id="appUpdateInstallBtn" class="force-update-btn success" type="button" style="display:none"><i class="fas fa-check-circle" aria-hidden="true"></i><span>تثبيت التحديث</span></button></div>
+      <div id="appUpdateStatusText" class="force-update-status" role="status" aria-live="polite">يتم فتح شاشة التثبيت تلقائياً بعد التنزيل</div><div id="appUpdateInstallHint" class="force-update-hint" style="display:none">إذا لم تظهر شاشة التثبيت تلقائياً، اضغط تثبيت التحديث.</div></div><div class="force-update-signature">مكتب عسل لقطع غيار الهاتف المحمول</div>
     </section>`;
   }
 
@@ -47520,6 +47515,26 @@ html.low-end-device .update-success-shell{
 .force-update-body{min-height:0;overflow-y:auto;overscroll-behavior:contain}
 @media(max-height:650px){.force-update-orb-wrap{margin-bottom:9px}.force-update-icon{width:53px;height:53px;border-radius:17px}.force-update-icon svg{width:32px;height:32px}.force-update-subtitle{margin-bottom:9px}.force-update-feature-list{gap:6px}}
 @media(prefers-reduced-motion:reduce){.force-update-shell *{animation:none!important;transition:none!important}}
+
+/* ASSAL approved electronic update card */
+.swal2-popup.force-update-popup{max-width:390px!important;border-radius:18px!important;border-color:#55899a!important;background:#305568!important}
+.force-update-shell{background:#305568;color:#fff;animation:assalUpdateCardIn .25s ease-out}
+.force-update-shell .force-update-topline{direction:ltr;background:#123b55;padding:9px 14px;gap:8px;border:0}
+.force-update-brand{font:700 10px/1.5 Cairo,sans-serif;color:#d8edfa;direction:ltr}
+.force-update-badge{direction:rtl;background:transparent;border:0;color:#9de9dc;padding:0;font-size:11px}
+.force-update-hero{flex:none;background:#123b55;border-bottom:2px solid #43cea2;padding:0 10px 5px}.force-update-hero svg{display:block;width:100%;height:112px;background:transparent!important}
+.force-update-tile{animation:assalUpdateFloat 2.8s ease-in-out infinite}.force-update-circuit{animation:assalUpdatePulse 3s ease-in-out infinite}
+.force-update-body{padding:13px 14px 5px}.force-update-title{font-size:19px!important;color:#fff!important}.force-update-subtitle{font-size:12px;color:#c6e0eb;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 14px}
+.force-update-versions{direction:rtl;background:#234655;border:1px solid #527d8e;border-radius:12px;padding:9px;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);gap:6px;margin:0 0 10px}
+.force-update-version-card{background:transparent;border:0;border-radius:8px;padding:7px 3px}.force-update-version-card span{color:#bdd4df;font-size:10px}.force-update-version-card strong{color:#9fb9c7;font-size:22px;text-decoration:line-through;overflow-wrap:anywhere}.force-update-version-card.active{background:#236866;border:1px solid #52c8b2;border-left:3px solid #65e4c1}.force-update-version-card.active span{color:#b7f2df}.force-update-version-card.active strong{color:#e0fff5;text-decoration:none}.force-update-version-arrow{direction:ltr;font-size:26px;color:#65d7c7}
+.force-update-official{font-size:11px;color:#b4e1d6;margin:7px 0 2px}.force-update-official i{color:#75e4bc;margin-left:4px}
+.force-update-shell .force-update-footer{padding:9px 14px 12px!important;background:#305568!important;border:0}
+.force-update-shell .force-update-btn.primary{background:linear-gradient(110deg,#13ad90,#1673a0)!important;border:0!important}.force-update-shell .force-update-btn{height:46px!important;min-height:46px!important;font:800 14px/1.5 Cairo,Tajawal,sans-serif!important;border-radius:10px!important}.force-update-button-content{direction:rtl;gap:8px}.force-update-button-content i{font-size:17px;flex:none}.force-update-btn.primary:not(:disabled)::after{content:'';position:absolute;top:0;bottom:0;width:24%;left:-35%;background:linear-gradient(90deg,transparent,#ffffff22,transparent);transform:skewX(-20deg);animation:assalUpdateShine 4s ease-in-out infinite;pointer-events:none}
+.force-update-status{display:block;color:#c6e0eb;font-size:10px}.force-update-shell[data-stage="ready"] .force-update-status{display:block!important}.force-update-signature{flex:none;background:#193b50;color:#bdd9e7;padding:8px 10px;font-size:10px;border-top:1px solid #527d8e;text-align:center}
+.force-update-shell[data-stage] .force-update-versions{display:grid!important}.force-update-shell #appUpdateProgressFill{background:linear-gradient(90deg,#139c85,#43cea2)!important}
+@keyframes assalUpdateFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}@keyframes assalUpdatePulse{0%,100%{opacity:.45}50%{opacity:1}}@keyframes assalUpdateShine{0%,55%{left:-35%}85%,100%{left:115%}}@keyframes assalUpdateCardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-height:550px){.force-update-hero svg{height:78px}.force-update-body{padding-top:8px}.force-update-signature{padding:5px}}
+@media(prefers-reduced-motion:reduce){.force-update-shell,.force-update-shell *,.force-update-shell *::after{animation:none!important;transition:none!important}}
 `;
     document.head.appendChild(style);
   }
