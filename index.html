@@ -30769,7 +30769,7 @@ let assalUsingOfflineCachedData = false;
 
 function assalIsBrowserOffline() {
   try {
-    return navigator.onLine === false;
+    return window.__ASSAL_NATIVE_NETWORK_ONLINE__ === false || navigator.onLine === false;
   } catch (_) {
     return false;
   }
@@ -30971,6 +30971,7 @@ async function assalRestorePriceSnapshot(reason) {
 }
 
 function assalMarkOnlineFreshData() {
+  if (assalIsBrowserOffline() || window.__ASSAL_NATIVE_NETWORK_ONLINE__ === false) return;
   assalUsingOfflineCachedData = false;
   window.__ASSAL_USING_OFFLINE_PRICE_CACHE__ = false;
   try {
@@ -31574,10 +31575,11 @@ function loadExcelFiles(options = {}) {
 
 // تحميل ملفات الأصناف والأسعار
 async function loadExcelFilesCore(options = {}) {
+  let assalFetchTimer = null;
   try {
     if (!dropboxMainFile) {
       console.error("رابط ملف Excel غير معرف.");
-      if (!assalIsBrowserOffline()) {
+      if (!options.reconnect && !assalIsBrowserOffline()) {
         Swal.fire({
           title: "خطأ",
           html: '<p style="color: #ff4d4d;">رابط ملف Excel غير معرف. يرجى التحقق من الاتصال.</p>',
@@ -31635,8 +31637,10 @@ async function loadExcelFilesCore(options = {}) {
       console.log("جارٍ تحميل ملف Excel من:", dropboxMainFile);
     let mainResponse;
     try {
+      const controller = new AbortController();
+      assalFetchTimer = setTimeout(() => controller.abort(), 45000);
       mainResponse = await fetch(dropboxMainFile, {
-        cache: "no-store",
+        cache: "no-store", signal: controller.signal,
       });
     } catch (fetchError) {
       console.warn(
@@ -31688,7 +31692,7 @@ async function loadExcelFilesCore(options = {}) {
         };
       }
 
-      if (!assalIsBrowserOffline()) {
+      if (!options.reconnect && !assalIsBrowserOffline()) {
         showExitLikeAlert({
           icon: "fas fa-exclamation-circle",
           title: "خطأ في التحميل",
@@ -31704,6 +31708,8 @@ async function loadExcelFilesCore(options = {}) {
     }
 
     const mainBuffer = await mainResponse.arrayBuffer();
+    clearTimeout(assalFetchTimer);
+    assalFetchTimer = null;
     const mainContentHash = await assalHashArrayBuffer(mainBuffer);
     const expectedHash = String((options && options.expectedHash) || "");
 
@@ -31875,7 +31881,7 @@ async function loadExcelFilesCore(options = {}) {
           message: assalOfflineDataMessage(),
         };
       }
-      showExitLikeAlert({
+      if (!options.reconnect) showExitLikeAlert({
         icon: "fas fa-exclamation-circle",
         title: "خطأ",
         message: "ملف Excel لا يحتوي على بيانات صالحة.",
@@ -31949,7 +31955,7 @@ async function loadExcelFilesCore(options = {}) {
       };
     }
 
-    if (!assalIsBrowserOffline()) {
+    if (!options.reconnect && !assalIsBrowserOffline()) {
       showExitLikeAlert({
         icon: "fas fa-wifi",
         title: "خطأ بالتحميل",
@@ -31970,6 +31976,8 @@ async function loadExcelFilesCore(options = {}) {
       noCache: true,
       message: error.message,
     };
+  } finally {
+    clearTimeout(assalFetchTimer);
   }
 }
 
@@ -38025,46 +38033,84 @@ function applyManualLightNewsBarState() {
 }
 applyManualLightNewsBarState();
 window.__ASSAL_APPLY_NEWS_BAR_STATE__ = applyManualLightNewsBarState;
-window.addEventListener("offline", function () {
-  assalUsingOfflineCachedData = true;
+// ASSAL reconnect: reuse the deduplicated XLSX loader, never restart the SPA.
+let assalReconnectTimer = null;
+let assalReconnectBusy = false;
+let assalReconnectNeeded = false;
+let assalReconnectDelay = 2000;
+function assalReconnectAllowed() {
   try {
-    window.__ASSAL_USING_OFFLINE_PRICE_CACHE__ = true;
-  } catch (_) {}
-  try {
-    applyManualLightNewsBarState();
-  } catch (_) {}
-});
-window.addEventListener("online", function () {
-  try {
-    verifyStoredCompatSubscriptionAccess({ silent: true });
-  } catch (_) {}
-  try {
-    applyManualLightNewsBarState();
-  } catch (_) {}
-  try {
-    setTimeout(function () {
-      if (!assalIsBrowserOffline()) {
-        assalBootDataPromise = null;
-        runAssalBootDataLoad().then(function () {
-          try {
-            applyManualLightNewsBarState();
-          } catch (_) {}
-        });
+    const bypass = getMaintenanceBypass();
+    return (!maintenanceLock || bypass) &&
+      (localStorage.getItem("isActivated") === "true" || bypass) &&
+      !assalIsBrowserOffline() && !document.hidden &&
+      window.__ASSAL_INTENTIONAL_LOGOUT_NAVIGATION__ !== true;
+  } catch (_) { return false; }
+}
+function assalQueueReconnect(delay = 700) {
+  if (!assalReconnectNeeded || assalReconnectBusy || assalReconnectTimer !== null || !assalReconnectAllowed()) return;
+  assalReconnectTimer = setTimeout(async function () {
+    assalReconnectTimer = null;
+    if (!assalReconnectNeeded || !assalReconnectAllowed()) return;
+    assalReconnectBusy = true;
+    try {
+      // Wait for any startup snapshot application before requesting fresh data.
+      if (assalBootDataPromise) await assalBootDataPromise.catch(() => null);
+      if (!assalReconnectAllowed()) return;
+      const result = await loadExcelFiles({ background: true, reconnect: true });
+      if (result && result.success && !result.fromCache && !assalIsBrowserOffline()) {
+        assalReconnectNeeded = false;
+        assalReconnectDelay = 2000;
+        assalMarkOnlineFreshData();
+        try { loadNewItems(); } catch (_) {}
+        try { Promise.resolve(verifyStoredCompatSubscriptionAccess({ silent: true })).catch(() => {}); } catch (_) {}
+      } else {
+        assalReconnectNeeded = true;
+        assalUsingOfflineCachedData = true;
+        window.__ASSAL_USING_OFFLINE_PRICE_CACHE__ = true;
       }
-    }, 700);
-  } catch (_) {}
-});
+    } catch (_) {
+      assalReconnectNeeded = true;
+    } finally {
+      assalReconnectBusy = false;
+      try { applyManualLightNewsBarState(); } catch (_) {}
+      if (assalReconnectNeeded) {
+        const delay = assalReconnectDelay;
+        assalReconnectDelay = Math.min(60000, assalReconnectDelay * 2);
+        assalQueueReconnect(delay);
+      }
+    }
+  }, delay);
+}
+function assalReconnectOffline() {
+  window.__ASSAL_NATIVE_NETWORK_ONLINE__ = false;
+  assalUsingOfflineCachedData = true;
+  window.__ASSAL_USING_OFFLINE_PRICE_CACHE__ = true;
+  assalReconnectNeeded = true;
+  assalReconnectDelay = 2000;
+  clearTimeout(assalReconnectTimer);
+  assalReconnectTimer = null;
+  try { applyManualLightNewsBarState(); } catch (_) {}
+}
+function assalReconnectOnline(event) {
+  const wasOffline = window.__ASSAL_NATIVE_NETWORK_ONLINE__ === false;
+  window.__ASSAL_NATIVE_NETWORK_ONLINE__ = true;
+  if (wasOffline || assalUsingOfflineCachedData || window.__ASSAL_USING_OFFLINE_PRICE_CACHE__ ||
+      (event && event.type === "online")) assalReconnectNeeded = true;
+  try { applyManualLightNewsBarState(); } catch (_) {}
+  assalQueueReconnect();
+}
+window.addEventListener("offline", assalReconnectOffline);
+window.addEventListener("assalOffline", assalReconnectOffline);
+window.addEventListener("online", assalReconnectOnline);
+window.addEventListener("assalOnline", assalReconnectOnline);
 window.addEventListener("assalOfflineDataRestored", function () {
-  try {
-    applyManualLightNewsBarState();
-  } catch (_) {}
-});
-// Keep compatibility ticker in sync with native WebView connectivity events.
-window.addEventListener("assalOffline", function () {
+  assalReconnectNeeded = true;
   try { applyManualLightNewsBarState(); } catch (_) {}
+  assalQueueReconnect(2000);
 });
-window.addEventListener("assalOnline", function () {
-  try { applyManualLightNewsBarState(); } catch (_) {}
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) assalQueueReconnect();
 });
 
 ["pointerdown", "touchstart", "mousedown"].forEach((eventName) => {
@@ -57463,6 +57509,12 @@ html.assal-offline-mode #assalOfflineBanner{
     ensure();
     if (fullScreen && modal) modal.classList.add("is-visible");
     showBanner();
+    try {
+      if (!fullScreen && typeof assalQueueReconnect === "function") {
+        assalReconnectNeeded = true;
+        assalQueueReconnect(2000);
+      }
+    } catch (_) {}
   };
 
   window.hideAssalOfflineState = function () {
