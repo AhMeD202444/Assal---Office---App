@@ -20564,6 +20564,7 @@ window.addEventListener("load", () => {
 #assalUpdateCheckOverlay .auc-confirm input{position:static!important;display:inline-block!important;width:17px!important;height:17px!important;min-width:17px!important;flex:none;appearance:auto!important;accent-color:#258a87;margin:0!important}
 #assalUpdateCheckOverlay .auc-publish .auc-action,#assalUpdateCheckOverlay .auc-pause{width:100%;margin-top:9px}
 #assalUpdateCheckOverlay .auc-pause{background:#512c39;border-color:#875362;color:#f0c5ce}
+#assalUpdateCheckOverlay .auc-pause[data-action=resume]{background:#19483c;border-color:#4b9277;color:#c9f7de}
 #assalUpdateCheckOverlay button:disabled{opacity:.55;cursor:default}
 #assalUpdateCheckOverlay .auc-draft-result{font-size:11px;line-height:1.8;color:#9ce5c9;overflow-wrap:anywhere;white-space:pre-line;margin:9px 0 0}
 #assalUpdateCheckOverlay .auc-note{font-size:10px;color:#8daec4;line-height:1.8;margin:10px 2px 0}
@@ -20580,7 +20581,7 @@ window.addEventListener("load", () => {
    root.innerHTML=`<div class="auc-panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="assalUpdateCheckHeading"><div class="auc-head"><span class="auc-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17H5a4 4 0 0 1 0-8 7 7 0 0 1 13-1 4.5 4.5 0 0 1 1 9h-2M12 21V11m-4 4 4-4 4 4"/></svg></span><div class="auc-heading"><span>ASSAL · إدارة التحديثات</span><h2 id="assalUpdateCheckHeading">إدارة تحديثات عسل</h2></div><button type="button" class="auc-close" id="assalUpdateCheckClose" aria-label="إغلاق"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m3 3 10 10M13 3 3 13"/></svg></button></div><div class="auc-body" role="status" aria-live="polite"><div class="auc-status" id="assalUpdateCheckStatus"><span class="auc-mark" id="assalUpdateCheckMark" aria-hidden="true"></span><strong id="assalUpdateCheckTitle"></strong></div><p class="auc-message" id="assalUpdateCheckMessage"></p><div class="auc-data" id="assalUpdateCheckData" hidden><div><span>الإصدار المنشور</span><b id="assalUpdateCheckVersion" dir="ltr"></b></div><div><span>رقم البناء</span><b id="assalUpdateCheckCode" dir="ltr"></b></div><div><span>التحديث الإجباري</span><b id="assalUpdateCheckForce"></b></div></div><div class="auc-draft" id="assalUpdateCheckDraft" hidden><h3>رفع ملف التحديث APK</h3><p class="auc-note">اختر الملف الموقّع؛ يستخرج الوركر الإصدار ويتحقق من التوقيع والمحتوى تلقائياً.</p><div class="auc-file-row"><button type="button" id="assalUpdateCheckChoose" class="auc-action auc-secondary">اختيار الملف</button><span class="auc-file-name" id="assalUpdateCheckFileName" dir="auto">لم يتم اختيار ملف</span><input id="assalUpdateCheckFile" type="file" accept=".apk,application/vnd.android.package-archive" aria-label="اختيار ملف APK" hidden></div><button type="button" id="assalUpdateCheckUpload" class="auc-action" disabled>رفع وفحص ملف التحديث</button><p id="assalUpdateCheckDraftResult" class="auc-draft-result" hidden></p></div><div class="auc-publish" id="assalUpdateCheckPublishBox" hidden><h3>اعتماد التحديث الإجباري</h3><label class="auc-field" for="assalUpdateCheckUpdateTitle">عنوان التحديث</label><input type="text" id="assalUpdateCheckUpdateTitle" maxlength="100" autocomplete="off"><label class="auc-field" for="assalUpdateCheckUpdateMessage">تفاصيل التحديث</label><textarea id="assalUpdateCheckUpdateMessage" maxlength="1500" rows="3"></textarea><label class="auc-confirm"><input type="checkbox" id="assalUpdateCheckConfirm"> اختبرت تثبيت هذا الإصدار، وأوافق على نشره إجبارياً للزبائن.</label><button type="button" class="auc-action" id="assalUpdateCheckPublish" disabled>نشر التحديث الإجباري</button></div><button type="button" class="auc-action auc-pause" id="assalUpdateCheckPause" hidden>إيقاف التحديث الإجباري</button><p class="auc-note" id="assalUpdateCheckNote">رفع الملف لا يُفعّل التحديث. النشر يتطلب اعتمادك بعد الفحص.</p></div><div class="auc-foot"><button type="button" id="assalUpdateCheckDone" class="auc-action auc-secondary">إغلاق</button><button type="button" id="assalUpdateCheckRetry" class="auc-action" hidden>إعادة الفحص</button><a class="auc-action" id="assalUpdateCheckOfficial" href="${OFFICIAL}" target="_blank" rel="noopener noreferrer" hidden>فتح موقع عسل</a></div></div>`;
    document.body.appendChild(root);by('Close').onclick=()=>close();by('Done').onclick=()=>close();by('Retry').onclick=run;
    by('File').onchange=()=>{staged=null;pauseArmed=false;by('Confirm').checked=false;selected=by('File').files?.[0]||null;by('DraftResult').hidden=true;by('DraftResult').textContent='';if(selected&&(!/\.apk$/i.test(selected.name)||selected.size>MAX_APK||selected.size<1024)){selected=null;by('File').value='';by('DraftResult').hidden=false;by('DraftResult').textContent='اختر ملف APK صالحاً لا يتجاوز 20 MiB.';}draftControls();};
-   by('Choose').onclick=()=>{if(!uploading)by('File').click();};by('Upload').onclick=uploadDraft;by('Publish').onclick=()=>publishAction('publish');by('Pause').onclick=()=>{if(!pauseArmed){pauseArmed=true;draftControls();return;}publishAction('pause');};for(const id of ['UpdateTitle','UpdateMessage','Confirm'])by(id).addEventListener('input',draftControls);
+   by('Choose').onclick=()=>{if(!uploading)by('File').click();};by('Upload').onclick=uploadDraft;by('Publish').onclick=()=>publishAction('publish');by('Pause').onclick=()=>{if(!published||uploading||activeController)return;if(!pauseArmed){pauseArmed=true;draftControls();return;}publishAction(published.forceUpdate?'pause':'resume');};for(const id of ['UpdateTitle','UpdateMessage','Confirm'])by(id).addEventListener('input',draftControls);
    root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}else if(e.key==='Tab'){const items=[...root.querySelectorAll('button,a[href],input:not([type=hidden]),textarea')].filter(el=>!el.hidden&&!el.disabled&&el.getClientRects().length);if(!items.length)return;if(e.shiftKey&&(document.activeElement===items[0]||document.activeElement===root.firstElementChild)){e.preventDefault();items.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus();}}});
  }
  function close(force=false){if(uploading&&!force)return;epoch++;activeController?.abort();activeController=null;uploading=false;published=null;selected=null;staged=null;pauseArmed=false;openedUid='';if(root){root.hidden=true;by('File').value='';by('DraftResult').hidden=true;draftControls();}const before=focusBefore;focusBefore=null;requestAnimationFrame(()=>{if(root?.hidden&&before?.isConnected&&!before.closest('[inert]'))before.focus({preventScroll:true});});}
@@ -20588,7 +20589,7 @@ window.addEventListener("load", () => {
    const busy=uploading||!!activeController;by('PublishBox').hidden=!staged||!published;
    for(const id of ['UpdateTitle','UpdateMessage','Confirm'])by(id).disabled=busy;
    by('Publish').disabled=busy||!staged||!published||!by('Confirm').checked||!by('UpdateTitle').value.trim()||!by('UpdateMessage').value.trim();
-   by('Pause').hidden=!published?.forceUpdate||!!staged;by('Pause').disabled=busy;by('Pause').textContent=pauseArmed?'تأكيد إيقاف الإجبار الآن':'إيقاف التحديث الإجباري';
+   by('Pause').hidden=!published||!!staged;by('Pause').disabled=busy;by('Pause').dataset.action=published?.forceUpdate?'pause':'resume';by('Pause').textContent=published?.forceUpdate?(pauseArmed?'تأكيد إيقاف الإجبار الآن':'إيقاف التحديث الإجباري'):(pauseArmed?'تأكيد تشغيل الإجبار الآن':'تشغيل التحديث الإجباري');
  }
  async function uploadDraft(){
    if(!root||root.hidden||!owner()||!selected||!published||uploading||activeController||location.origin!==ORIGIN)return;
@@ -20609,25 +20610,26 @@ window.addEventListener("load", () => {
    finally{clearTimeout(timer);if(activeController===controller){activeController=null;uploading=false;if(current()&&by('Status').dataset.state==='loading')state('error','تعذّر رفع المسودة','انتهت مهلة العملية.',published);draftControls();}}
  }
  function publishActionBody(action){
-   if(action==='pause')return {action,expectedCode:published.versionCode,confirm:true};
+   if(action==='pause'||action==='resume')return {action,expectedCode:published.versionCode,confirm:true};
    return {action,expectedCode:published.versionCode,confirm:true,releaseId:staged.releaseId,tag:staged.tag,versionCode:staged.versionCode,versionName:staged.versionName,size:staged.size,sha256:staged.sha256,proof:staged.proof,title:by('UpdateTitle').value.trim(),message:by('UpdateMessage').value.trim()};
  }
  async function publishAction(action){
    if(!root||root.hidden||!owner()||!published||uploading||activeController||location.origin!==ORIGIN)return;
    if(action==='publish'&&(!staged||!by('Confirm').checked||!by('UpdateTitle').value.trim()||!by('UpdateMessage').value.trim()))return;
    if(action==='pause'&&(!pauseArmed||!published.forceUpdate||staged))return;
+   if(action==='resume'&&(!pauseArmed||published.forceUpdate||staged))return;
    const body=publishActionBody(action),user=assalOfficeAuth.currentUser,uid=user.uid,myEpoch=++epoch;
    const controller=new AbortController();activeController=controller;uploading=true;pauseArmed=false;const timer=setTimeout(()=>controller.abort(),150000);
    const current=()=>myEpoch===epoch&&!root.hidden&&owner()&&assalOfficeAuth.currentUser?.uid===uid;
-   state('loading',action==='publish'?'جارٍ اعتماد ونشر التحديث':'جارٍ إيقاف الإجبار',action==='publish'?'يتم فحص رابط التحميل العام قبل تفعيل التحديث الإجباري.':'يتم تحديث إعداد الإجبار دون حذف APK.',published);draftControls();
+   state('loading',action==='publish'?'جارٍ اعتماد ونشر التحديث':action==='resume'?'جارٍ تشغيل الإجبار':'جارٍ إيقاف الإجبار',action==='publish'||action==='resume'?'يتم فحص رابط التحميل العام وملف الإصدار قبل تفعيل التحديث الإجباري.':'يتم تحديث إعداد الإجبار دون حذف APK.',published);draftControls();
    try{
     const token=await user.getIdToken();if(!current()||controller.signal.aborted)return;
     const response=await fetch(PUBLISH_API,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
     const result=await response.json();if(!current())return;
-    if(!response.ok||!result?.ok||(action==='publish'?(result.published!==true||result.versionCode!==body.versionCode||result.versionName!==body.versionName||result.forceUpdate!==true):(result.paused!==true||result.versionCode!==body.expectedCode||result.forceUpdate!==false)))throw Error(String(result?.error||'لم يؤكد الوركر اكتمال العملية.')+' (HTTP '+response.status+')');
+    if(!response.ok||!result?.ok||(action==='publish'?(result.published!==true||result.versionCode!==body.versionCode||result.versionName!==body.versionName||result.forceUpdate!==true):(result.versionCode!==body.expectedCode||result.versionName!==published.versionName||(action==='resume'?(result.resumed!==true||result.forceUpdate!==true):(result.paused!==true||result.forceUpdate!==false)))))throw Error(String(result?.error||'لم يؤكد الوركر اكتمال العملية.')+' (HTTP '+response.status+')');
     published=result;staged=null;selected=null;by('File').value='';by('Confirm').checked=false;by('DraftResult').hidden=true;
-    state('success',action==='publish'?'تم نشر التحديث الإجباري':'تم إيقاف التحديث الإجباري',action==='publish'?'تم اعتماد ملف الإصدار على GitHub. سيظهر التحديث عند فحص التطبيق للإصدار الجديد.':'تم إيقاف الإجبار عند فحص الإصدار التالي. قد تحتاج الأجهزة التي تعرض النافذة إلى إعادة فتح التطبيق.',published);
-   }catch(e){if(!current())return;state('error','تعذّر تأكيد العملية',e.name==='AbortError'?'انتهت المهلة. أعد الفحص لمعرفة الإصدار المنشور قبل المحاولة.':String(e.message||'تعذّر الاتصال.').slice(0,400),published);}
+    state('success',action==='publish'?'تم نشر التحديث الإجباري':action==='resume'?'تم تشغيل التحديث الإجباري':'تم إيقاف التحديث الإجباري',action==='publish'?'تم اعتماد ملف الإصدار على GitHub. سيظهر التحديث عند فحص التطبيق للإصدار الجديد.':action==='resume'?'تم تفعيل نفس الإصدار المنشور دون رفع ملف جديد أو تغيير رقم الإصدار.':'تم إيقاف الإجبار عند فحص الإصدار التالي. قد تحتاج الأجهزة التي تعرض النافذة إلى إعادة فتح التطبيق.',published);
+   }catch(e){if(!current())return;published=null;state('error','تعذّر تأكيد العملية',e.name==='AbortError'?'انتهت المهلة. أعد الفحص لمعرفة الإصدار المنشور قبل المحاولة.':String(e.message||'تعذّر الاتصال.').slice(0,400),published);}
    finally{clearTimeout(timer);if(activeController===controller){activeController=null;uploading=false;if(current()&&by('Status').dataset.state==='loading')state('error','تعذّر تأكيد العملية','أعد الفحص قبل المحاولة.',published);draftControls();}}
  }
  function state(kind,title,message,data){
@@ -47071,6 +47073,14 @@ html.low-end-device .update-success-shell{
       }
     } catch (_) {}
     const detected = extractVersionFromLocation();
+    try {
+      const params = new URLSearchParams(location.search || '');
+      const raw = params.get('appvc') || '';
+      const code = Number(raw);
+      if (window.Android && /^\d+$/.test(raw) && Number.isSafeInteger(code) && code > 0 && /^\d+(?:\.\d+){0,5}$/.test(detected.value)) {
+        return {versionName:detected.value,versionCode:code,source:'query:appvc'};
+      }
+    } catch (_) {}
     const versionName =
       detected.value || APP_UPDATE_CONFIG.fallbackCurrentVersionName;
     const versionCode = detected.value
@@ -47111,7 +47121,7 @@ html.low-end-device .update-success-shell{
       targetUrl.searchParams.set(preferredKey, versionValue);
       if (targetUrl.origin === location.origin) {
         const actual = getCurrentAppVersion();
-        if (actual.source === "native:PackageInfo") targetUrl.searchParams.set("appvc", String(actual.versionCode));
+        if (["native:PackageInfo", "query:appvc"].includes(actual.source)) targetUrl.searchParams.set("appvc", String(actual.versionCode));
       }
       return targetUrl.toString();
     } catch (_) {
@@ -47166,7 +47176,7 @@ html.low-end-device .update-success-shell{
   );
 
   function needsUpdate(current, remote) {
-    if (current?.source === "native:PackageInfo" && Number.isSafeInteger(current.versionCode) &&
+    if (["native:PackageInfo", "query:appvc"].includes(current?.source) && Number.isSafeInteger(current.versionCode) &&
         current.versionCode > 0 && Number.isSafeInteger(remote?.versionCode) && remote.versionCode > 0) {
       return current.versionCode < remote.versionCode;
     }
@@ -47332,7 +47342,7 @@ html.low-end-device .update-success-shell{
       true,
       '<i class="fas fa-check-circle"></i><span>اكتمل التنزيل</span>',
     );
-    window.setTimeout(() => {
+    if (typeof window.Android?.startNativeApkUpdateChecked !== "function") window.setTimeout(() => {
       try {
         if (updateState.installShown && !updateState.started) triggerInstall();
       } catch (err) {
@@ -47364,6 +47374,7 @@ html.low-end-device .update-success-shell{
     hideInstallSection();
     updateState.installUrl = null;
     showProgressSection();
+    setUpdateVisualStage("error");
     updateProgressUI(0, message || "تعذر تنزيل ملف التحديث.");
     setDownloadButtonState(
       false,
@@ -47430,7 +47441,15 @@ html.low-end-device .update-success-shell{
       try {
         cleanupObjectUrl();
         updateState.installUrl = apkUrl;
-        window.Android.startNativeApkUpdate(String(apkUrl));
+        // New native bridge verifies the downloaded file against the exact published version.
+        if (typeof window.Android.startNativeApkUpdateChecked === "function") {
+          window.Android.startNativeApkUpdateChecked(String(apkUrl), String(updateState.remote.versionCode), String(updateState.remote.versionName));
+        } else {
+          // Legacy installed APKs remain supported; bust stale download caches on each retry.
+          const fresh = new URL(apkUrl);
+          fresh.searchParams.set("assal_retry", String(Date.now()));
+          window.Android.startNativeApkUpdate(fresh.toString());
+        }
         return;
       } catch (err) {
         console.error("downloadUpdateApk native bridge error:", err);
@@ -47642,11 +47661,13 @@ html.low-end-device .update-success-shell{
   }
 
   async function fetchRemoteVersion() {
-    const res = await fetch(APP_UPDATE_CONFIG.versionJsonUrl, {
-      cache: "no-store",
-    });
+    const url = new URL(APP_UPDATE_CONFIG.versionJsonUrl);
+    url.searchParams.set("assal_check", String(Date.now()));
+    const res = await fetch(url.toString(), {cache:"no-store"});
     if (!res.ok) throw new Error("Version fetch failed: " + res.status);
-    return await res.json();
+    const v = await res.json();
+    if (!Number.isSafeInteger(v?.versionCode) || v.versionCode <= 0 || typeof v.forceUpdate !== "boolean" || typeof v.versionName !== "string" || !/^\d+(?:\.\d+){0,5}$/.test(v.versionName) || typeof v.apkUrl !== "string" || !/^https:\/\/github\.com\/AhMeD202444\/assal-price-updates\/releases\/download\/[A-Za-z0-9._-]+\/app-release\.apk$/.test(v.apkUrl)) throw new Error("Invalid update metadata");
+    return v;
   }
 
   async function runForceUpdateCheck() {
@@ -47674,6 +47695,8 @@ html.low-end-device .update-success-shell{
         currentVersion: current?.versionName,
         currentSource: current?.source,
         remoteVersion: remote?.versionName,
+        installedCode: current?.versionCode,
+        publishedCode: remote?.versionCode,
       });
       if (needsUpdate(current, remote)) {
         clearTimeout(startupAdGateTimer);
