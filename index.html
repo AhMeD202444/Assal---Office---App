@@ -47187,57 +47187,6 @@ html.low-end-device .update-success-shell{
     return Number(current?.versionCode || 0) < Number(remote?.versionCode || 0);
   }
 
-  // TEMPORARY RESCUE: only the exact published 2.3 build -> exact 2.5 build.
-  // No change to normal version checks, native installation or owner publish controls.
-  function assalRescue25Eligible(current, remote) {
-    return hasNativeUpdateBridge() &&
-      (current?.source === "native:PackageInfo" || current?.source === "query:appvc") &&
-      current.versionName === "2.3" && current.versionCode === 29000340 &&
-      remote?.forceUpdate === true && remote.versionName === "2.5" &&
-      remote.versionCode === 29005272 &&
-      remote.apkUrl === "https://github.com/AhMeD202444/assal-price-updates/releases/download/v2.5-build-29005272/app-release.apk";
-  }
-
-  function assalRescue25Visibility(show) {
-    const panel = document.getElementById("appUpdateRescue25");
-    if (!panel) return;
-    const eligible = show && window.__ASSAL_FORCE_UPDATE_ACTIVE__ &&
-      assalRescue25Eligible(updateState.current, updateState.remote);
-    panel.hidden = !eligible;
-    if (!eligible) return;
-    const link = document.getElementById("appUpdateRescue25Link");
-    const url = new URL(updateState.remote.apkUrl);
-    url.searchParams.set("assal_rescue", String(Date.now()));
-    // Plain HTTPS attachment navigation uses the existing WebView DownloadListener.
-    // Legacy downloadDialog saves to public Downloads and requests a completion notification.
-    // No intent, market fallback, blob, or legacy startNativeApkUpdate call.
-    if (link) link.href = url.toString();
-  }
-
-  async function assalRescue25Copy() {
-    if (!window.__ASSAL_FORCE_UPDATE_ACTIVE__ ||
-        !assalRescue25Eligible(updateState.current, updateState.remote) ||
-        document.getElementById("appUpdateRescue25")?.hidden !== false) return;
-    const input = document.getElementById("appUpdateRescue25Address");
-    const note = document.getElementById("appUpdateRescue25Note");
-    if (!input || !note) return;
-    const url = updateState.remote.apkUrl;
-    input.value = url;
-    try {
-      if (!navigator.clipboard?.writeText) throw Error("Clipboard unavailable");
-      await navigator.clipboard.writeText(url);
-      note.textContent = "تم نسخ الرابط. افتح متصفح الهاتف والصقه ثم نزّل الملف وثبّته فوق عسل دون حذفه.";
-    } catch (_) {
-      input.hidden = false;
-      input.focus();
-      input.select();
-      let copied = false;
-      try { copied = document.execCommand("copy"); } catch (_) {}
-      note.textContent = copied ? "تم نسخ الرابط. افتحه بمتصفح الهاتف وثبّت التحديث دون حذف عسل." :
-        "اضغط مطولاً على الرابط لنسخه، ثم افتحه في متصفح الهاتف.";
-    }
-  }
-
   function updateProgressUI(percent, statusText) {
     const fill = document.getElementById("appUpdateProgressFill");
     const label = document.getElementById("appUpdateProgressValue");
@@ -47383,7 +47332,6 @@ html.low-end-device .update-success-shell{
   };
 
   window.onNativeUpdateReady = function () {
-    assalRescue25Visibility(false);
     updateState.started = false;
     updateState.installShown = false;
     updateState.installUrl =
@@ -47404,7 +47352,6 @@ html.low-end-device .update-success-shell{
   };
 
   window.onNativeUpdateInstallRequired = function (message) {
-    assalRescue25Visibility(false);
     updateState.started = false;
     updateState.installShown = false;
     updateState.installUrl =
@@ -47433,7 +47380,6 @@ html.low-end-device .update-success-shell{
       false,
       '<i class="fas fa-rotate-right"></i><span>إعادة المحاولة</span>',
     );
-    assalRescue25Visibility(true);
   };
 
   function triggerInstall() {
@@ -47471,7 +47417,6 @@ html.low-end-device .update-success-shell{
 
   async function downloadUpdateApk() {
     if (updateState.started) return;
-    assalRescue25Visibility(false);
     updateState.started = true;
     hideInstallSection();
     setDownloadButtonState(
@@ -47589,8 +47534,7 @@ html.low-end-device .update-success-shell{
       <div class="force-update-versions"><div class="force-update-version-card"><span>الإصدار الحالي</span><strong>${currentName}</strong></div><span class="force-update-version-arrow" aria-hidden="true">←</span><div class="force-update-version-card active"><span>الإصدار الجديد</span><strong>${versionName}</strong></div></div>
       <div class="force-update-official"><i class="fas fa-shield-alt" aria-hidden="true"></i> تحديث رسمي من مكتب عسل</div></div>
       <div class="force-update-footer" role="group" aria-label="تنزيل التحديث"><div class="force-update-actions"><button id="appUpdateDownloadBtn" class="force-update-btn primary" type="button"><span class="force-update-button-content"><i class="fas fa-download" aria-hidden="true"></i><span>تنزيل التحديث الآن</span></span><span id="appUpdateProgressWrap" class="force-update-progress-wrap" style="display:none"><span class="force-update-progress-track"><span id="appUpdateProgressFill" class="force-update-progress-fill"></span></span><span class="force-update-progress-head"><span class="force-update-loading-label">جاري التنزيل</span><span id="appUpdateProgressValue">0%</span></span></span></button><button id="appUpdateInstallBtn" class="force-update-btn success" type="button" style="display:none"><i class="fas fa-check-circle" aria-hidden="true"></i><span>تثبيت التحديث</span></button></div>
-      <div id="appUpdateStatusText" class="force-update-status" role="status" aria-live="polite">يتم فتح شاشة التثبيت تلقائياً بعد التنزيل</div><div id="appUpdateInstallHint" class="force-update-hint" style="display:none">إذا لم تظهر شاشة التثبيت تلقائياً، اضغط تثبيت التحديث.</div>
-      ${assalRescue25Eligible(current, remote) ? `<div id="appUpdateRescue25" class="force-update-rescue25" hidden><a id="appUpdateRescue25Link" class="force-update-btn rescue25" href="#" target="_self"><i class="fas fa-download" aria-hidden="true"></i><span>تنزيل ملف التحديث مباشرة</span></a><p id="appUpdateRescue25Note" role="status" aria-live="polite">وافق على التنزيل (Yes)، وبعد اكتماله افتح ملف APK من إشعار التنزيل وثبّته فوق عسل دون حذفه.</p><button id="appUpdateRescue25Copy" type="button" class="force-update-rescue25-copy"><i class="fas fa-copy" aria-hidden="true"></i> نسخ الرابط عند تعذّر التنزيل</button><input id="appUpdateRescue25Address" type="text" readonly hidden dir="ltr" aria-label="رابط التحديث الرسمي"></div>` : ""}</div><div class="force-update-signature">مكتب عسل لقطع غيار الهاتف المحمول</div>
+      <div id="appUpdateStatusText" class="force-update-status" role="status" aria-live="polite">يتم فتح شاشة التثبيت تلقائياً بعد التنزيل</div><div id="appUpdateInstallHint" class="force-update-hint" style="display:none">إذا لم تظهر شاشة التثبيت تلقائياً، اضغط تثبيت التحديث.</div></div><div class="force-update-signature">مكتب عسل لقطع غيار الهاتف المحمول</div>
     </section>`;
   }
 
@@ -47663,13 +47607,6 @@ html.low-end-device .update-success-shell{
 @keyframes assalUpdateFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}@keyframes assalUpdatePulse{0%,100%{opacity:.45}50%{opacity:1}}@keyframes assalUpdateShine{0%,55%{left:-35%}85%,100%{left:115%}}@keyframes assalUpdateCardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(max-height:550px){.force-update-hero svg{height:78px}.force-update-body{padding-top:8px}.force-update-signature{padding:5px}}
 @media(prefers-reduced-motion:reduce){.force-update-shell,.force-update-shell *,.force-update-shell *::after{animation:none!important;transition:none!important}}
-/* Temporary 2.3 rescue panel, absent in all other versions. */
-#appUpdateRescue25[hidden],#appUpdateRescue25Address[hidden]{display:none!important}
-.force-update-rescue25{margin-top:9px;padding-top:9px;border-top:1px solid #90bed54a}
-.force-update-shell .force-update-btn.rescue25{background:#204c68!important;border:1px solid #90bfd47a!important;text-decoration:none!important;font-size:12px!important;gap:7px;height:41px!important;min-height:41px!important}
-.force-update-rescue25 p{margin:6px 0 2px!important;color:#d1e4ee;font:600 10px/1.7 Cairo,Tajawal,sans-serif}
-.force-update-shell .force-update-rescue25-copy{display:inline-flex!important;align-items:center;justify-content:center;gap:5px;position:static!important;width:auto!important;min-height:28px;margin:0!important;padding:3px 7px!important;border:0!important;background:transparent!important;color:#b8e9ec!important;font:700 10px/1.6 Cairo,Tajawal,sans-serif;cursor:pointer}
-.force-update-shell #appUpdateRescue25Address{position:static!important;display:block;width:100%!important;max-width:100%;margin:4px 0 0!important;padding:6px!important;border:1px solid #90bed54a!important;border-radius:6px!important;background:#193b50!important;color:#e0f1f8!important;font:11px/1.5 sans-serif!important;user-select:text!important;-webkit-user-select:text!important}
 `;
     document.head.appendChild(style);
   }
@@ -47715,26 +47652,6 @@ html.low-end-device .update-success-shell{
         if (downloadBtn)
           downloadBtn.addEventListener("click", downloadUpdateApk);
         if (installBtn) installBtn.addEventListener("click", triggerInstall);
-        const rescueLink = document.getElementById("appUpdateRescue25Link");
-        const rescueCopy = document.getElementById("appUpdateRescue25Copy");
-        if (rescueLink) rescueLink.addEventListener("click", event => {
-          if (!window.__ASSAL_FORCE_UPDATE_ACTIVE__ ||
-              updateState.started ||
-              !assalRescue25Eligible(updateState.current, updateState.remote) ||
-              document.getElementById("appUpdateRescue25")?.hidden !== false) {
-            event.preventDefault();
-            return;
-          }
-          // Refresh only the query, never change the published asset path.
-          const url = new URL(updateState.remote.apkUrl);
-          url.searchParams.set("assal_rescue", String(Date.now()));
-          rescueLink.href = url.toString();
-          const note = document.getElementById("appUpdateRescue25Note");
-          if (note) note.textContent = "اختر Yes في نافذة التنزيل. بعد اكتمال التحميل افتح إشعار التنزيل أو ملف app-release.apk من مجلد التنزيلات، ثم ثبّت التحديث دون حذف عسل.";
-          // Let the user-initiated HTTPS link reach the normal Android DownloadListener.
-          // The old bridge cannot report completion of this separate download to JavaScript.
-        });
-        if (rescueCopy) rescueCopy.addEventListener("click", assalRescue25Copy);
       },
       willClose: () => {
         window.__ASSAL_FORCE_UPDATE_ACTIVE__ = false;
