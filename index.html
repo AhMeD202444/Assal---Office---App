@@ -18850,7 +18850,7 @@ body.assal-ads-editing{overflow:hidden!important}
       <button type="button" role="tab" aria-selected="false" aria-controls="statsBody" data-ac-tab="versions"><i class="fas fa-mobile-screen"></i><span>الإصدارات</span></button>
     </nav>
     <div class="ac-content" id="statsBody" role="tabpanel" aria-label="نظرة عامة" tabindex="0"></div>
-    <footer class="ac-foot"><span><i class="fas fa-clock"></i> تحديث تلقائي كل دقيقة</span><div><button type="button" id="acRefresh" onclick="refreshStatsFromFirebase()"><i class="fas fa-rotate-right"></i> تحديث</button></div></footer>
+    <footer class="ac-foot"><span><i class="fas fa-clock"></i> تحديث تلقائي كل 5 دقائق</span><div><button type="button" id="acRefresh" onclick="refreshStatsFromFirebase()"><i class="fas fa-rotate-right"></i> تحديث</button></div></footer>
   </section>
 </div>
 
@@ -20297,13 +20297,13 @@ window.addEventListener("load", () => {
  }
  async function refresh(){if(!eventId||busy||!root||root.hidden||!owner())return;busy=true;controls();try{const r=await api('status',{eventId});const more=renderResult(r);if(more&&pollCount++<25)timer=setTimeout(refresh,2500);else if(more)status('المعالجة مستمرة بالخلفية. اضغط تحديث الحالة لاحقاً.');}catch(e){status('لم تكتمل العملية؛ يمكنك إعادة المحاولة بنفس الطلب.',true);connectionError(e);}finally{busy=false;controls();}}
  async function send(){if(busy||!verified||checking)return;if(eventId){pollCount=0;return refresh();}if(!draft){const title=by('Title').value.trim(),message=by('Message').value.trim();if(!title||!message)return status('اكتب عنوان الإشعار ونص الرسالة أولاً.',true);draft={requestId:uuid(),title,message};remember();}busy=true;controls();try{const r=await api('send',draft);eventId=r.eventId;remember();draft=null;eventId='';remember();clearTimeout(timer);by('Title').value='';by('Message').value='';preview();by('Results').hidden=true;status('');switchView('edit');if(typeof showElegantTopToast==='function')showElegantTopToast('تم إرسال الإشعار بنجاح','success',3000,'تم تسجيله، وتتابع الخدمة توزيعه على الأجهزة.');}catch(e){status('لم تكتمل العملية؛ يمكنك إعادة المحاولة بنفس الطلب.',true);connectionError(e);}finally{busy=false;controls();}}
- function close(){if(!root)return;root.hidden=true;checkEpoch++;verified=false;checking=false;clearTimeout(timer);timer=null;if(focusBefore?.isConnected)focusBefore.focus();}
+ function close(){if(!root)return;stopReceiptReads();root.hidden=true;checkEpoch++;verified=false;checking=false;clearTimeout(timer);timer=null;if(focusBefore?.isConnected)focusBefore.focus();}
  function placeConnection(){const box=by('Connection');if(activeView==='archive')by('Archive').insertBefore(box,by('ArchiveLoading'));else root.querySelector('.ab-body').prepend(box);}
  function connectionError(e){placeConnection();status('');const code=String(e?.code||'');const raw=String(e?.message||'');const network=!navigator.onLine||/offline|unavailable|network|fetch|timeout/i.test(code+' '+raw);by('ConnectionTitle').textContent=network?'تعذّر الاتصال':'تعذّر التحقق من الحساب';by('ConnectionText').textContent=network?'لم نتمكن من الاتصال بخدمة الإشعارات. تحقق من الإنترنت ثم أعد المحاولة.':'تعذّر تأكيد صلاحية المالك. أعد المحاولة، أو سجّل دخول المالك مجدداً.';by('Connection').hidden=false;}
  async function verify(){if(checking||!root||root.hidden)return;const epoch=++checkEpoch;checking=true;verified=false;by('Connection').hidden=true;by('Session').textContent='جارٍ التحقق من الاتصال…';controls();try{await assalAssertOwnerForStaff();if(epoch!==checkEpoch||root.hidden||!owner())return;verified=true;by('Session').textContent='حساب المالك · متصل';if(activeView==='archive')loadArchive();else if(eventId){pollCount=0;refresh();}}catch(e){if(epoch!==checkEpoch||root.hidden)return;by('Session').textContent='الإرسال متوقف مؤقتاً';connectionError(e);}finally{if(epoch===checkEpoch){checking=false;controls();}}}
  function open(){if(!owner())return;ensure();focusBefore=document.activeElement;restore();root.hidden=false;verified=false;checking=false;by('Title').value=draft?.title||'';by('Message').value=draft?.message||'';preview();switchView(eventId?'preview':'edit');by('Results').hidden=true;status('');controls();root.querySelector('.ab-panel').focus({preventScroll:true});verify();}
 
- function switchView(view){activeView=view;placeConnection();if(view==='archive'){by('Editor').hidden=true;by('PreviewPane').hidden=true;by('Archive').hidden=false;by('EditTab').setAttribute('aria-selected','false');by('PreviewTab').setAttribute('aria-selected','false');by('ArchiveTab').setAttribute('aria-selected','true');by('Send').hidden=true;loadArchive();return;}by('Archive').hidden=true;by('ArchiveTab').setAttribute('aria-selected','false');by('Send').hidden=false;const isPreview=view==='preview';by('Editor').hidden=isPreview;by('PreviewPane').hidden=!isPreview;by('EditTab').setAttribute('aria-selected',String(!isPreview));by('PreviewTab').setAttribute('aria-selected',String(isPreview));}
+ function switchView(view){if(view!=='archive')stopReceiptReads();activeView=view;placeConnection();if(view==='archive'){by('Editor').hidden=true;by('PreviewPane').hidden=true;by('Archive').hidden=false;by('EditTab').setAttribute('aria-selected','false');by('PreviewTab').setAttribute('aria-selected','false');by('ArchiveTab').setAttribute('aria-selected','true');by('Send').hidden=true;loadArchive();return;}by('Archive').hidden=true;by('ArchiveTab').setAttribute('aria-selected','false');by('Send').hidden=false;const isPreview=view==='preview';by('Editor').hidden=isPreview;by('PreviewPane').hidden=!isPreview;by('EditTab').setAttribute('aria-selected',String(!isPreview));by('PreviewTab').setAttribute('aria-selected',String(isPreview));}
  function applyTemplate(kind){if(busy||draft)return;const templates={stock:['وصل حديثاً إلى عسل','توفرت أصناف جديدة من قطع الغيار. اطّلع على الأسعار والتفاصيل داخل التطبيق.'],offer:['عروض عسل','اكتب تفاصيل العرض والمواد المشمولة هنا…'],notice:['تنويه من إدارة عسل','اكتب التنويه الذي تريد إبلاغ الزبائن والأدمنية به…']};const value=templates[kind];if(!value)return;by('Title').value=value[0];by('Message').value=value[1];preview();switchView('edit');status('');by('Message').focus();}
  function ensure(){if(root)return;const style=document.createElement('style');style.textContent=`
 #assalBroadcastOverlay[hidden],#assalBroadcastOverlay [hidden],#assalOwnerBroadcastBtn[hidden]{display:none!important}
@@ -20492,7 +20492,12 @@ window.addEventListener("load", () => {
 @media(prefers-reduced-motion:reduce){#assalBroadcastOverlay *{transition:none!important}}
 `;document.head.appendChild(style);root=document.createElement('div');root.id='assalBroadcastOverlay';root.hidden=true;root.innerHTML=`<section class="ab-panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="assalBroadcastHeading"><div class="ab-head"><i aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="m4 10 14-5v14L4 14v-4Zm1 4 2 6h3l-2-5M21 9v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><span class="ab-eyebrow">ASSAL · مركز الإشعارات</span><h2 id="assalBroadcastHeading">إشعار جديد للجميع</h2></div><button class="ab-close" id="assalBroadcastClose" aria-label="إغلاق"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="ab-workbar"><div class="ab-tabs" role="tablist" aria-label="محرر الإشعار"><button id="assalBroadcastEditTab" role="tab" aria-selected="true" aria-controls="assalBroadcastEditor">تحرير</button><button id="assalBroadcastPreviewTab" role="tab" aria-selected="false" aria-controls="assalBroadcastPreviewPane">معاينة</button><button id="assalBroadcastArchiveTab" role="tab" aria-selected="false" aria-controls="assalBroadcastArchive">الأرشيف</button></div><span class="ab-target"><span aria-hidden="true">◉</span> الجميع</span></div><div class="ab-body"><div id="assalBroadcastConnection" class="ab-connection" role="alert" hidden><div class="ab-error-head"><span class="ab-error-icon">!</span><strong id="assalBroadcastConnectionTitle"></strong></div><p id="assalBroadcastConnectionText"></p><button type="button" id="assalBroadcastRetry">إعادة التحقق ↻</button></div><div id="assalBroadcastEditor" role="tabpanel" aria-labelledby="assalBroadcastEditTab"><div class="ab-templatebar"><span>قالب سريع</span><button data-ab-template="stock">بضاعة جديدة</button><button data-ab-template="offer">عرض</button><button data-ab-template="notice">تنويه</button></div><div class="ab-field"><div class="ab-labelrow"><label for="assalBroadcastTitle">عنوان الإشعار</label><span id="assalBroadcastTitleCount" class="ab-counter">0 / 80</span></div><input id="assalBroadcastTitle" maxlength="80" placeholder="مثلاً: وصول بضاعة جديدة"></div><div class="ab-field"><label for="assalBroadcastMessage">نص الرسالة</label><textarea id="assalBroadcastMessage" maxlength="600" placeholder="اكتب رسالتك للزبائن والأدمنية…"></textarea><div class="ab-editor-bottom"><span class="ab-count" id="assalBroadcastCount">0 / 600</span><button type="button" id="assalBroadcastClear" class="ab-clear">مسح الحقول</button></div></div></div><div id="assalBroadcastPreviewPane" role="tabpanel" aria-labelledby="assalBroadcastPreviewTab" hidden><div class="ab-preview-caption"><span>عسل</span><span>معاينة الإشعار</span></div><div class="ab-preview"><span aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 9a6 6 0 0 1 12 0v6l2 3H4l2-3V9Zm4 12h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong id="assalBroadcastPreviewTitle"></strong><p id="assalBroadcastPreviewBody"></p></div></div></div><div id="assalBroadcastArchive" hidden><div class="ab-archivebar"><strong>سجل الإشعارات</strong><button type="button" id="assalBroadcastArchiveRefresh" title="تحديث الأرشيف" aria-label="تحديث الأرشيف"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6.1 7a7 7 0 0 1 11.5-1L20 9M4 15l2.4 3A7 7 0 0 0 18 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div id="assalBroadcastArchiveLoading" class="ab-archive-loading" role="status" aria-live="polite" hidden><span class="ab-loading-orbit" aria-hidden="true"></span><strong>جارٍ جلب الأرشيف</strong></div><p style="font-size:10px;line-height:1.6;color:#9eb9cc;margin:6px 3px 8px">الوصول والضغطات للأندرويد المحدّث فقط؛ تتحدث عند تحديث الأرشيف، ولا تعني القراءة. الإشعارات القديمة غير قابلة للتتبع.</p><div id="assalBroadcastArchiveList"></div><button id="assalBroadcastArchiveMore" hidden>عرض المزيد</button></div><div id="assalBroadcastResults" class="ab-results" hidden><div>قبلتها خدمة الإشعارات<b id="assalBroadcastAccepted">0</b></div><div>الأجهزة المستهدفة<b id="assalBroadcastTotal">—</b></div></div><div id="assalBroadcastStatus" class="ab-status" role="status" aria-live="polite"></div></div><div class="ab-foot"><span id="assalBroadcastSession" hidden></span><button id="assalBroadcastSend" class="ab-send">إرسال الإشعار للجميع</button><button id="assalBroadcastNew" class="ab-new" hidden>كتابة إشعار جديد</button></div></section>`;document.body.appendChild(root);by('Close').onclick=close;by('Retry').onclick=()=>activeView==='archive'&&verified?loadArchive():verify();by('ArchiveTab').onclick=()=>switchView('archive');by('ArchiveRefresh').onclick=()=>loadArchive();by('ArchiveMore').onclick=()=>loadArchive(true);by('EditTab').onclick=()=>switchView('edit');by('PreviewTab').onclick=()=>switchView('preview');root.querySelectorAll('[data-ab-template]').forEach(el=>el.onclick=()=>applyTemplate(el.dataset.abTemplate));by('Clear').onclick=()=>{if(busy||draft)return;by('Title').value='';by('Message').value='';preview();status('');by('Title').focus();};by('Title').oninput=preview;by('Message').oninput=preview;by('Send').onclick=send;by('New').onclick=()=>{if(busy)return;clearTimeout(timer);draft=null;eventId='';remember();by('Title').value='';by('Message').value='';preview();by('Results').hidden=true;controls();status('');switchView('edit');by('Title').focus();};root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close();}if(e.key==='Tab'){const list=[...root.querySelectorAll('button,input,textarea')].filter(x=>!x.disabled&&x.getClientRects().length);if(e.shiftKey&&document.activeElement===list[0]){e.preventDefault();list.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===list.at(-1)){e.preventDefault();list[0]?.focus();}}});}
 
- let archiveCursor=null;
+ let archiveCursor=null,receiptObserver=null,receiptGeneration=0,receiptQueue=[],receiptActive=0;
+ const receiptTasksByCard=new Map();
+ function stopReceiptReads(){receiptGeneration++;receiptObserver?.disconnect();receiptObserver=null;receiptTasksByCard.clear();receiptQueue=[];}
+ function drainReceiptReads(){
+   while(receiptActive<3&&receiptQueue.length){const job=receiptQueue.shift();if(job.generation!==receiptGeneration||!job.card.isConnected||root.hidden||activeView!=='archive')continue;receiptActive++;loadReceiptStats(job.item,job.card,job.values).finally(()=>{receiptActive--;drainReceiptReads();});}
+ }
  // Counts are retrieved separately, so a tracking error never hides the archive.
  async function loadReceiptStats(item,card,values){
    if(!item.receiptTracking)return;
@@ -20501,8 +20506,16 @@ window.addEventListener("load", () => {
      else values.forEach(n=>n.textContent='غير متاح');
    }catch(_){if(card.isConnected)values.forEach(n=>n.textContent='تعذّر الجلب');}
  }
- async function loadReceiptBatch(tasks){let next=0;await Promise.all(Array.from({length:Math.min(3,tasks.length)},async()=>{while(next<tasks.length){const task=tasks[next++];if(task.card.isConnected)await loadReceiptStats(task.item,task.card,task.values);}}));}
- async function loadArchive(more=false){if(!verified||archiveBusy)return;archiveBusy=true;by('Connection').hidden=true;by('ArchiveRefresh').disabled=true;by('ArchiveRefresh').classList.add('is-loading');by('ArchiveList').setAttribute('aria-busy','true');by('ArchiveMore').disabled=true;if(!more){by('ArchiveList').textContent='';by('ArchiveLoading').hidden=false;archiveCursor=null;}try{const r=await api('archive',{cursor:more?archiveCursor:null});if(!more)by('ArchiveList').textContent='';const receiptTasks=[];for(const item of r.items){const card=document.createElement('article');card.className='ab-archive-card';const heading=document.createElement('strong');heading.textContent=item.title;const text=document.createElement('p');text.textContent=item.body;const meta=document.createElement('small');const labels={sent:'اكتملت المعالجة',pending:'قيد الإرسال',processing:'جارٍ الإرسال',skipped:'لا توجد أجهزة',failed_permanent:'تعذرت بعض المحاولات'};meta.textContent=new Date(item.createdAt).toLocaleString('ar-IQ')+' · '+(labels[item.status]||item.status);const stats=document.createElement('div');stats.className='ab-archive-stats';const receiptValues=[];for(const [label,value,tip] of [['قبلتها الخدمة / أجهزة',item.acceptedCount,'قبلتها Firebase؛ لا يثبت الوصول'],['الوصول (أندرويد)',item.receiptTracking?'…':'غير متاح','أجهزة النسخة الجديدة التي أكدت نشر الإشعار أو الضغط عليه؛ ليس إثبات القراءة'],['الضغطات (أندرويد)',item.receiptTracking?'…':'غير متاح','عدد أجهزة الأندرويد المختلفة التي ضغطت على الإشعار؛ يُحسب الجهاز مرة واحدة']]){const box=document.createElement('div'),n=document.createElement('b'),l=document.createElement('span');n.textContent=value;l.textContent=label;box.title=tip;box.append(n,l);stats.append(box);if(receiptValues.length||label!=='قبلتها الخدمة / أجهزة')receiptValues.push(n);}if(item.receiptTracking)receiptTasks.push({item,card,values:receiptValues});const del=document.createElement('button');del.className='ab-delete';del.textContent='حذف من الأرشيف';del.onclick=async()=>{del.disabled=true;try{await api('delete',{eventId:item.eventId});card.remove();if(!by('ArchiveList').children.length)by('ArchiveList').textContent='لا توجد إشعارات في الأرشيف.';}catch(e){connectionError(e);del.disabled=false;}};const content=document.createElement('div');content.className='ab-archive-content';content.append(heading,text,meta);const actions=document.createElement('div');actions.className='ab-archive-actions';actions.append(del);card.append(content,stats,actions);by('ArchiveList').append(card);}if(!more&&!r.items.length)by('ArchiveList').textContent='لا توجد إشعارات في الأرشيف.';archiveCursor=r.cursor||null;by('ArchiveMore').hidden=!archiveCursor;void loadReceiptBatch(receiptTasks);}catch(e){if(!more)by('ArchiveList').textContent='';connectionError(e);by('ConnectionTitle').textContent='تعذّر جلب الأرشيف';by('ConnectionText').textContent='تعذّر تحميل سجل الإشعارات حالياً. تحقق من اتصالك ثم أعد المحاولة.';}finally{archiveBusy=false;by('ArchiveLoading').hidden=true;by('ArchiveRefresh').classList.remove('is-loading');by('ArchiveList').setAttribute('aria-busy','false');by('ArchiveRefresh').disabled=false;by('ArchiveMore').disabled=false;}}
+ function loadReceiptBatch(tasks){
+   if(!root||root.hidden||activeView!=='archive')return;
+   if(!('IntersectionObserver' in window)){receiptQueue.push(...tasks.map(t=>({...t,generation:receiptGeneration})));drainReceiptReads();return;}
+   if(!receiptObserver)receiptObserver=new IntersectionObserver(entries=>{
+     for(const entry of entries){if(!entry.isIntersecting)continue;const task=receiptTasksByCard.get(entry.target);if(!task)continue;receiptObserver?.unobserve(entry.target);receiptTasksByCard.delete(entry.target);receiptQueue.push({...task,generation:receiptGeneration});}
+     drainReceiptReads();
+   },{root:root.querySelector('.ab-body'),rootMargin:'100px 0px',threshold:0});
+   for(const task of tasks){receiptTasksByCard.set(task.card,task);receiptObserver.observe(task.card);}
+ }
+ async function loadArchive(more=false){if(!verified||archiveBusy)return;archiveBusy=true;by('Connection').hidden=true;by('ArchiveRefresh').disabled=true;by('ArchiveRefresh').classList.add('is-loading');by('ArchiveList').setAttribute('aria-busy','true');by('ArchiveMore').disabled=true;if(!more){stopReceiptReads();by('ArchiveList').textContent='';by('ArchiveLoading').hidden=false;archiveCursor=null;}try{const loadEpoch=checkEpoch;const r=await api('archive',{cursor:more?archiveCursor:null});if(loadEpoch!==checkEpoch||root.hidden||activeView!=='archive')return;if(!more)by('ArchiveList').textContent='';const receiptTasks=[];for(const item of r.items){const card=document.createElement('article');card.className='ab-archive-card';const heading=document.createElement('strong');heading.textContent=item.title;const text=document.createElement('p');text.textContent=item.body;const meta=document.createElement('small');const labels={sent:'اكتملت المعالجة',pending:'قيد الإرسال',processing:'جارٍ الإرسال',skipped:'لا توجد أجهزة',failed_permanent:'تعذرت بعض المحاولات'};meta.textContent=new Date(item.createdAt).toLocaleString('ar-IQ')+' · '+(labels[item.status]||item.status);const stats=document.createElement('div');stats.className='ab-archive-stats';const receiptValues=[];for(const [label,value,tip] of [['قبلتها الخدمة / أجهزة',item.acceptedCount,'قبلتها Firebase؛ لا يثبت الوصول'],['الوصول (أندرويد)',item.receiptTracking?'…':'غير متاح','أجهزة النسخة الجديدة التي أكدت نشر الإشعار أو الضغط عليه؛ ليس إثبات القراءة'],['الضغطات (أندرويد)',item.receiptTracking?'…':'غير متاح','عدد أجهزة الأندرويد المختلفة التي ضغطت على الإشعار؛ يُحسب الجهاز مرة واحدة']]){const box=document.createElement('div'),n=document.createElement('b'),l=document.createElement('span');n.textContent=value;l.textContent=label;box.title=tip;box.append(n,l);stats.append(box);if(receiptValues.length||label!=='قبلتها الخدمة / أجهزة')receiptValues.push(n);}if(item.receiptTracking)receiptTasks.push({item,card,values:receiptValues});const del=document.createElement('button');del.className='ab-delete';del.textContent='حذف من الأرشيف';del.onclick=async()=>{del.disabled=true;try{await api('delete',{eventId:item.eventId});card.remove();if(!by('ArchiveList').children.length)by('ArchiveList').textContent='لا توجد إشعارات في الأرشيف.';}catch(e){connectionError(e);del.disabled=false;}};const content=document.createElement('div');content.className='ab-archive-content';content.append(heading,text,meta);const actions=document.createElement('div');actions.className='ab-archive-actions';actions.append(del);card.append(content,stats,actions);by('ArchiveList').append(card);}if(!more&&!r.items.length)by('ArchiveList').textContent='لا توجد إشعارات في الأرشيف.';archiveCursor=r.cursor||null;by('ArchiveMore').hidden=!archiveCursor;void loadReceiptBatch(receiptTasks);}catch(e){if(!more)by('ArchiveList').textContent='';connectionError(e);by('ConnectionTitle').textContent='تعذّر جلب الأرشيف';by('ConnectionText').textContent='تعذّر تحميل سجل الإشعارات حالياً. تحقق من اتصالك ثم أعد المحاولة.';}finally{archiveBusy=false;by('ArchiveLoading').hidden=true;by('ArchiveRefresh').classList.remove('is-loading');by('ArchiveList').setAttribute('aria-busy','false');by('ArchiveRefresh').disabled=false;by('ArchiveMore').disabled=false;}}
 
  function sync(){const permitted=owner();const rail=document.querySelector('.assal-tools-rail');if(!rail)return;if(!button){button=document.createElement('button');button.id='assalOwnerBroadcastBtn';button.type='button';button.className='header-btn header-icon-btn assal-tools-item assal-tools-preserve';button.title='إرسال إشعار للجميع';button.setAttribute('aria-label','إرسال إشعار للجميع');button.innerHTML='<i class="fas fa-bullhorn" aria-hidden="true"></i>';button.onclick=open;rail.appendChild(button);}if(button.parentElement!==rail)rail.appendChild(button);button.classList.remove('assal-tools-preserve');button.hidden=!permitted;button.style.setProperty('display',permitted?'':'none',permitted?'':'important');if(!permitted&&root&&!root.hidden)close();}
  function init(){sync();const header=document.querySelector('.header-buttons');if(header)new MutationObserver(sync).observe(header,{childList:true,subtree:true});document.addEventListener('assal:admin-state-changed',sync);window.addEventListener('storage',sync);document.addEventListener('visibilitychange',()=>{sync();if(!document.hidden&&eventId&&root&&!root.hidden){pollCount=0;refresh();}});onAuthStateChanged(assalOfficeAuth,()=>setTimeout(sync,100));}
@@ -22836,8 +22849,9 @@ async function registerVisitInFirebase() {
  const num=v=>Number.isFinite(v)?v.toLocaleString('en-US'):'—';
  const stamp=v=>Number.isFinite(v)&&v>0?new Date(v).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'غير متاح';
  const labels={overview:'نظرة عامة',activity:'النشاط',accounts:'الحسابات',versions:'الإصدارات'};
- const accountLabels={all:'إجمالي الحسابات',online:'المتصلون الآن',newToday:'حسابات جديدة اليوم',newWeek:'حسابات جديدة آخر 7 أيام',active7:'نشطون آخر 7 أيام',inactive30:'خاملون 30 يوماً فأكثر',blocked:'حسابات محظورة',unknown:'بلا نشاط مُبلّغ'};
- let tab='overview',range=7,metric='visits',detail='',data=null,cacheUid='',sessionUid='',epoch=0,timer=null,controller=null,focusBefore=null,verified=false;
+ const accountLabels={all:'إجمالي الحسابات',online:'المتصلون عند آخر جلب',newToday:'حسابات جديدة اليوم',newWeek:'حسابات جديدة آخر 7 أيام',active7:'نشطون آخر 7 أيام',inactive30:'خاملون 30 يوماً فأكثر',blocked:'حسابات محظورة',unknown:'بلا نشاط مُبلّغ'};
+ let tab='overview',range=7,metric='visits',detail='',data=null,cacheUid='',sessionUid='',epoch=0,timer=null,controller=null,focusBefore=null,verified=false,lastFetch=0;
+ const section=()=>detail?'accounts':tab;
  function state(text,tone='',spin=false){const el=by('acState');el.dataset.tone=tone;el.innerHTML='<i class="fas '+(spin?'fa-circle-notch fa-spin':tone==='warn'?'fa-circle-exclamation':'fa-circle-check')+'" aria-hidden="true"></i> '+esc(text);}
  const note=text=>'<p class="ac-note">'+esc(text)+'</p>';
  const empty=text=>'<div class="ac-empty"><i class="fas fa-circle-info"></i>'+esc(text)+'</div>';
@@ -22852,7 +22866,7 @@ async function registerVisitInFirebase() {
   return '<div class="ac-chart'+(long?' is-long':'')+'" role="img" aria-label="مخطط '+(key==='unique'?'الأجهزة الفريدة':'الزيارات')+'">'+rows.map((r,i)=>{const val=r[key],known=Number.isFinite(val),label=kind==='hour'?String(r.hour).padStart(2,'0'):r.day.slice(5);const shown=long?(i%Math.ceil(rows.length/7)===0||i===rows.length-1?label:''):label;return '<div class="ac-bar'+(known?'':' is-missing')+'" title="'+esc(label+' : '+num(val))+'"><b>'+esc(num(val))+'</b><span style="height:'+ (known?Math.max(2,Math.round(val/max*84)):2) +'px"></span><small>'+esc(shown||' ')+'</small></div>';}).join('')+'</div>';
  }
  function progress(v){if(!v?.published)return empty('تعذّر معرفة الإصدار المنشور للمقارنة.');const total=v.registered,known=total-v.unknown,percent=known?Math.round(v.latest/known*100):null;const parts=[['مطابق',v.latest,'#72cdb3'],['أقدم',v.older,'#e3ae70'],['أحدث',v.newer,'#77a9e2'],['غير مُبلّغ',v.unknown,'#63778d']];return '<div class="ac-row"><div>نسبة التطابق مع المنشور<small>من الأجهزة التي أبلغت عن إصدارها</small></div><b>'+ (percent===null?'—':percent+'%')+'</b></div><div class="ac-progress">'+parts.map(([label,n,c])=>'<span title="'+label+': '+num(n)+'" style="width:'+(total?n/total*100:0)+'%;background:'+c+'"></span>').join('')+'</div><div class="ac-legend">'+parts.map(([label,n,c])=>'<span><i style="background:'+c+'"></i>'+label+' · '+num(n)+'</span>').join('')+'</div>';}
- function overview(){const a=data.activity,c=data.accounts?.counts,v=data.versions,d=a?.days?.at(-1);return '<div class="ac-hero"><div><h4>الزبائن المتصلون الآن</h4><strong>'+num(c?.online)+'</strong><small>حسابات مسجلة غير محظورة · في الواجهة خلال آخر 70 ثانية</small></div><button type="button" data-ac-detail="online">عرض المتصلين <i class="fas fa-chevron-left"></i></button></div>'+grid([kpi('زيارات اليوم',d?.visits,'fa-chart-column','جلسات مسجلة'),kpi('الأجهزة الفريدة اليوم',d?.unique,'fa-mobile-screen','جميع الأجهزة المسجلة اليوم'),kpi('إجمالي الحسابات',c?.all,'fa-users','ملفات الزبائن','','all'),kpi('جدد اليوم',c?.newToday,'fa-user-plus','حسب تاريخ التسجيل','green','newToday'),kpi('زيارات كلية',a?.totalVisits,'fa-chart-line','العداد التاريخي'),kpi('أجهزة كلية',a?.totalDevices,'fa-mobile','العداد التاريخي'),kpi('حسابات محظورة',c?.blocked,'fa-ban','عرض القائمة','red','blocked'),kpi('إصدارات قديمة',v?.older,'fa-download','من الأندرويد المُبلّغ','warn')])+'<div class="ac-split">'+panel('حركة الزيارات · 7 أيام',chart(a?.days?.slice(-7),'visits'))+panel('انتشار التحديث',progress(v))+'</div>'+note('الزيارات تشمل جلسات التطبيق المسجلة، ولا تعني عدد عمليات فتح التطبيق الفعلية. بيانات الحضور تقديرية بحسب آخر إشارة.');}
+ function overview(){const a=data.activity,c=data.accounts?.counts,v=data.versions,d=a?.days?.at(-1);return '<div class="ac-hero"><div><h4>الزبائن المتصلون عند آخر جلب</h4><strong>'+num(c?.online)+'</strong><small>حسابات مسجلة غير محظورة · في الواجهة خلال آخر 70 ثانية</small></div><button type="button" data-ac-detail="online">عرض المتصلين <i class="fas fa-chevron-left"></i></button></div>'+grid([kpi('زيارات اليوم',d?.visits,'fa-chart-column','جلسات مسجلة'),kpi('الأجهزة الفريدة اليوم',d?.unique,'fa-mobile-screen','جميع الأجهزة المسجلة اليوم'),kpi('إجمالي الحسابات',c?.all,'fa-users','ملفات الزبائن','','all'),kpi('جدد اليوم',c?.newToday,'fa-user-plus','حسب تاريخ التسجيل','green','newToday'),kpi('زيارات كلية',a?.totalVisits,'fa-chart-line','العداد التاريخي'),kpi('أجهزة كلية',a?.totalDevices,'fa-mobile','العداد التاريخي'),kpi('حسابات محظورة',c?.blocked,'fa-ban','عرض القائمة','red','blocked'),kpi('إصدارات قديمة',v?.older,'fa-download','من الأندرويد المُبلّغ','warn')])+'<div class="ac-split">'+panel('حركة الزيارات · 7 أيام',chart(a?.days?.slice(-7),'visits'))+panel('انتشار التحديث',progress(v))+'</div>'+note('الزيارات تشمل جلسات التطبيق المسجلة، ولا تعني عدد عمليات فتح التطبيق الفعلية. بيانات الحضور تقديرية بحسب آخر إشارة.');}
  function activity(){const a=data.activity;if(!a)return empty('بيانات النشاط غير متاحة حالياً.');const d=a.days.at(-1),y=a.days.at(-2),change=Number.isFinite(d.visits)&&Number.isFinite(y.visits)&&y.visits>0?Math.round((d.visits-y.visits)/y.visits*100):null;const rows=a.days.slice(-range),known=rows.filter(r=>Number.isFinite(r[metric]));const peak=a.timed?Math.max(...a.hours):0,peakHours=peak?a.hours.map((n,i)=>n===peak?String(i).padStart(2,'0')+':00':null).filter(Boolean).join('، '):'—';return grid([kpi('زيارات اليوم',d.visits,'fa-chart-column','الجلسات المسجلة'),kpi('زيارات أمس',y.visits,'fa-calendar-day','اليوم السابق'),kpi('التغير عن أمس',change,'fa-arrow-trend-up',change===null?'لا توجد مقارنة كافية':'النسبة المئوية %',change!==null&&change>=0?'green':''),kpi('الأجهزة الفريدة اليوم',d.unique,'fa-mobile-screen')])+ '<section class="ac-panel"><div class="ac-range"><h4>حركة النشاط</h4><div><button type="button" data-ac-range="7" aria-pressed="'+(range===7)+'">7 أيام</button><button type="button" data-ac-range="30" aria-pressed="'+(range===30)+'">30 يوم</button></div></div><div class="ac-range"><h4>نوع المؤشر</h4><div><button type="button" data-ac-metric="visits" aria-pressed="'+(metric==='visits')+'">زيارات</button><button type="button" data-ac-metric="unique" aria-pressed="'+(metric==='unique')+'">أجهزة</button></div></div>'+chart(rows,metric)+note('أيام تتوفر عنها بيانات: '+known.length+' من '+range+' · المجموع المتاح: '+(known.length?num(known.reduce((n,r)=>n+r[metric],0)):'—')+' (الأجهزة اليومية قد تتكرر بين الأيام).')+'<details><summary>عرض الأرقام اليومية</summary>'+rows.slice().reverse().map(r=>row(r.day,num(r[metric]))).join('')+'</details></section>'+panel('نشاط اليوم حسب الساعة · توقيت بغداد',a.hours?chart(a.hours.map((n,i)=>({hour:i,visits:n})),'visits','hour')+row('أكثر ساعة مسجلة',peakHours)+note('الزيارات ذات الوقت الصالح: '+num(a.timed)):empty('لا توجد بيانات الساعات حالياً.'))+note('الفترة الحالية غير مكتملة؛ المقارنة مع أمس هي مقارنة يوم جزئي بيوم كامل. الأيام التي لا يوجد لها سجل لا تُعامل كصفر.');}
  function accounts(){const a=data.accounts;if(!a)return empty('بيانات الحسابات غير متاحة حالياً.');return grid([kpi(accountLabels.all,a.counts.all,'fa-users','عرض الحسابات','','all'),kpi(accountLabels.online,a.counts.online,'fa-signal','في الواجهة','green','online'),kpi(accountLabels.newToday,a.counts.newToday,'fa-user-plus','حسب التسجيل','green','newToday'),kpi(accountLabels.newWeek,a.counts.newWeek,'fa-calendar-week','سبعة أيام تقويمية','','newWeek'),kpi(accountLabels.active7,a.counts.active7,'fa-user-check','آخر حضور مُبلّغ','green','active7'),kpi(accountLabels.inactive30,a.counts.inactive30,'fa-user-clock','آخر حضور معروف','warn','inactive30'),kpi(accountLabels.blocked,a.counts.blocked,'fa-ban','عرض المحظورين','red','blocked'),kpi(accountLabels.unknown,a.counts.unknown,'fa-circle-question','لا يعني أن الحساب خامل','','unknown')])+panel('آخر الحسابات المسجلة',a.detail.all.length?a.detail.all.slice(0,8).map(r=>row(r.name,stamp(r.registeredAt),r.id)).join(''):empty('لا توجد حسابات.'))+note('إحصائيات النشاط تخص الحسابات غير المحظورة. الحسابات بين 7 و30 يوماً ليست ضمن النشطين أو الخاملين. لا توجد بيانات موثوقة عن انتظار تفعيل الزبائن في هذه المنظومة.');}
  function versions(){const v=data.versions;if(!v)return empty('بيانات الإصدارات غير متاحة حالياً.');const p=v.published;return '<div class="ac-hero"><div><h4>آخر إصدار منشور على GitHub</h4><strong>'+esc(p?.versionName||'—')+'</strong><small>رقم البناء: '+num(p?.versionCode)+'</small></div><span>'+esc(p?(p.forceUpdate?'التحديث الإجباري مفعّل':'التحديث الإجباري متوقف'):'الحالة غير متاحة')+'</span></div>'+grid([kpi('مطابق للمنشور',v.latest,'fa-circle-check','رقم البناء','green'),kpi('أقدم من المنشور',v.older,'fa-download','رقم البناء','warn'),kpi('أحدث من المنشور',v.newer,'fa-arrow-up','رقم البناء'),kpi('غير مُبلّغ',v.unknown,'fa-circle-question','لا يُعد إصداراً قديماً')])+panel('توزيع الإصدارات',progress(v))+panel('الإصدارات المبلّغ عنها · '+num(v.registered)+' تسجيل',v.groups.length?v.groups.map(r=>row(r.versionName||'إصدار',num(r.count),'بناء '+num(r.versionCode))).join(''):empty('لا توجد إصدارات مبلّغ عنها.'))+note('المصدر: تسجيلات إشعارات أندرويد للزبائن فقط، وقد تكون قديمة. المتصفح والأجهزة بلا توكن غير مشمولة.');}
@@ -22862,17 +22876,18 @@ async function registerVisitInFirebase() {
  function same(e){return e===epoch&&open()&&canAccessStats()&&uid()===sessionUid;}
  function stop(){clearInterval(timer);timer=null;controller?.abort();controller=null;epoch++;}
  function clear(){data=null;cacheUid='';verified=false;body()?.replaceChildren();by('acStamp').textContent='—';}
- async function refresh(){if(!open()||controller||!canAccessStats())return;const e=epoch,ctl=new AbortController();controller=ctl;const btn=by('acRefresh');btn.disabled=true;state(data&&verified?'جارٍ مزامنة البيانات':'جارٍ التحقق والاتصال','',true);if(!verified)draw();const timeout=setTimeout(()=>ctl.abort(),30000);
-  try{await auth()?.waitUntilReady?.();if(ctl.signal.aborted||e!==epoch||!open()||!canAccessStats())return;const user=auth()?.getCurrentUser?.();if(!user?.uid)throw Object.assign(Error('auth'),{status:401});if(sessionUid&&sessionUid!==user.uid){clear();window.closeStatsModal();return;}sessionUid=user.uid;if(cacheUid&&cacheUid!==sessionUid)clear();const token=await user.getIdToken();if(!same(e)||ctl.signal.aborted)return;const res=await fetch(API,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:ctl.signal});if(!same(e))return;if(!res.ok)throw Object.assign(Error('http'),{status:res.status});const r=await res.json();if(!same(e))return;if(!r?.ok||!Number.isFinite(r.updatedAt)||!Array.isArray(r.errors))throw Error('schema');data=r;cacheUid=sessionUid;verified=true;by('acStamp').textContent=stamp(r.updatedAt);state(r.errors.length?'بعض البيانات غير متاحة':'آخر جلب ناجح',r.errors.length?'warn':'');draw();}
+ async function refresh(){if(!open()||controller||!canAccessStats())return;const e=epoch,requested=section(),ctl=new AbortController();controller=ctl;const btn=by('acRefresh');btn.disabled=true;state(data&&verified?'جارٍ مزامنة البيانات':'جارٍ التحقق والاتصال','',true);if(!verified)draw();const timeout=setTimeout(()=>ctl.abort(),30000);
+  try{await auth()?.waitUntilReady?.();if(ctl.signal.aborted||e!==epoch||!open()||!canAccessStats())return;const user=auth()?.getCurrentUser?.();if(!user?.uid)throw Object.assign(Error('auth'),{status:401});if(sessionUid&&sessionUid!==user.uid){clear();window.closeStatsModal();return;}sessionUid=user.uid;if(cacheUid&&cacheUid!==sessionUid)clear();const token=await user.getIdToken();if(!same(e)||ctl.signal.aborted)return;const res=await fetch(API,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({section:requested}),cache:'no-store',signal:ctl.signal});if(!same(e))return;if(!res.ok)throw Object.assign(Error('http'),{status:res.status});const r=await res.json();if(!same(e))return;if(!r?.ok||!Number.isFinite(r.updatedAt)||!Array.isArray(r.errors))throw Error('schema');data=r;cacheUid=sessionUid;verified=true;lastFetch=Date.now();by('acStamp').textContent=stamp(r.updatedAt);state(r.errors.length?'بعض البيانات غير متاحة':'آخر جلب ناجح',r.errors.length?'warn':'');draw();}
   catch(err){if(e!==epoch||!open())return;if(err.status===401||err.status===403){clear();state('لا يمكن التحقق من صلاحية المالك','warn');}else{state(data&&verified?'بيانات محفوظة · تعذّر التحديث':'تعذّر جلب البيانات','warn');}if(!data||!verified){controller=null;draw();}}
   finally{clearTimeout(timeout);if(e===epoch){controller=null;btn.disabled=false;}}
  }
+ function switchSection(){epoch++;controller?.abort();controller=null;data=null;verified=false;lastFetch=0;by('acStamp').textContent='—';body().scrollTop=0;refresh();}
  window.refreshStatsFromFirebase=refresh;
- window.openStatsModal=function(){if(!canAccessStats()||open())return;stop();focusBefore=document.activeElement;sessionUid=uid();if(cacheUid!==sessionUid)clear();tab='overview';detail='';range=7;metric='visits';verified=false;const r=root();r.classList.add('show');r.style.display='flex';r.setAttribute('aria-hidden','false');syncGlobalModalLock();r.querySelector('.ac-shell').focus({preventScroll:true});by('acStamp').textContent='—';refresh();timer=setInterval(()=>{if(!canAccessStats()||(sessionUid&&uid()!==sessionUid)){clear();window.closeStatsModal();return;}if(!document.hidden)refresh();},60000);};
+ window.openStatsModal=function(){if(!canAccessStats()||open())return;stop();focusBefore=document.activeElement;sessionUid=uid();if(cacheUid!==sessionUid)clear();tab='overview';detail='';range=7;metric='visits';verified=false;const r=root();r.classList.add('show');r.style.display='flex';r.setAttribute('aria-hidden','false');syncGlobalModalLock();r.querySelector('.ac-shell').focus({preventScroll:true});by('acStamp').textContent='—';refresh();timer=setInterval(()=>{if(!canAccessStats()||(sessionUid&&uid()!==sessionUid)){clear();window.closeStatsModal();return;}if(!document.hidden)refresh();},300000);};
  window.closeStatsModal=function(){stop();const r=root();if(!r)return;const was=open();r.classList.remove('show');r.style.display='none';r.setAttribute('aria-hidden','true');body().replaceChildren();verified=false;by('acRefresh').disabled=false;sessionUid='';detail='';if(!canAccessStats()||cacheUid!==uid())clear();syncGlobalModalLock();if(was&&focusBefore?.isConnected)focusBefore.focus({preventScroll:true});focusBefore=null;};
  window.assalCenterAuthChanged=function(){updateStatsBtn();if(cacheUid&&cacheUid!==uid())clear();if(open()&&(!canAccessStats()||(sessionUid&&uid()!==sessionUid)))window.closeStatsModal();};
- root().addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.acTab){tab=b.dataset.acTab;detail='';draw(true);}else if(b.dataset.acDetail){if(!data?.accounts)return;detail=b.dataset.acDetail;draw(true);}else if(b.hasAttribute('data-ac-back')){detail='';draw(true);}else if(b.dataset.acRange){range=Number(b.dataset.acRange);draw();}else if(b.dataset.acMetric){metric=b.dataset.acMetric;draw();}});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&open())refresh();});document.addEventListener('assal:admin-state-changed',window.assalCenterAuthChanged);window.addEventListener('storage',window.assalCenterAuthChanged);
+ root().addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.acTab){const previous=section();tab=b.dataset.acTab;detail='';if(previous!==section())switchSection();else draw(true);}else if(b.dataset.acDetail){if(!data?.accounts)return;const previous=section();detail=b.dataset.acDetail;if(previous!==section()&&tab!=='overview')switchSection();else draw(true);}else if(b.hasAttribute('data-ac-back')){const previous=section();detail='';if(previous!==section()&&!data?.activity)switchSection();else draw(true);}else if(b.dataset.acRange){range=Number(b.dataset.acRange);draw();}else if(b.dataset.acMetric){metric=b.dataset.acMetric;draw();}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&open()&&Date.now()-lastFetch>60000)refresh();});document.addEventListener('assal:admin-state-changed',window.assalCenterAuthChanged);window.addEventListener('storage',window.assalCenterAuthChanged);
 })();
 
 
@@ -23784,10 +23799,22 @@ window.closeRequestTrackModal = function () {
   syncGlobalModalLock();
 };
 
+const assalEconomyReads = new Map();
+async function assalEconomyScopedRead(path, explicitId = null) {
+  const f = window.firebaseDB;
+  const id = explicitId || (!isAdminUser() ? getDeviceId() : null);
+  const key = path + "|" + (id || "@admin");
+  if (assalEconomyReads.has(key)) return assalEconomyReads.get(key);
+  const root = f.ref(f.db,path);
+  const source = id ? f.query(root,f.orderByChild("deviceId"),f.equalTo(id)) : root;
+  const job = Promise.resolve().then(()=>f.get(source));
+  assalEconomyReads.set(key,job);
+  try { return await job; } finally { if(assalEconomyReads.get(key)===job)assalEconomyReads.delete(key); }
+}
+
 async function getAllMaterialRequests() {
   if (!window.firebaseDB || !window.firebaseDB.db) return [];
-  const { db, ref, get } = window.firebaseDB;
-  const snap = await get(ref(db, "materialRequests"));
+  const snap = await assalEconomyScopedRead("materialRequests");
   const data = snap.exists() ? snap.val() : {};
   return Object.values(data || {}).sort(
     (a, b) =>
@@ -38406,7 +38433,7 @@ async function addToCart({ name, category, price, img }) {
       typeof getDeviceId === "function"
     ) {
       ({ db, ref, get, update } = window.firebaseDB);
-      const snap = await get(ref(db, "salesInvoices"));
+      const snap = await assalEconomyScopedRead("salesInvoices", getDeviceId());
       const raw = snap.exists() ? snap.val() || {} : {};
       const deviceId = getDeviceId();
 
@@ -42924,7 +42951,7 @@ document.addEventListener("visibilitychange", () => {
   async function getAllInvoices() {
     if (!window.firebaseDB || !window.firebaseDB.db) return [];
     const { db, ref, get } = window.firebaseDB;
-    const snap = await get(ref(db, INVOICE_PATH));
+    const snap = await assalEconomyScopedRead(INVOICE_PATH);
     const raw = snap.exists() ? snap.val() || {} : {};
     return Object.values(raw).sort(
       (a, b) =>
@@ -43281,11 +43308,11 @@ document.addEventListener("visibilitychange", () => {
     if (Object.keys(updates).length) await update(ref(db), updates);
   }
 
-  window.refreshInvoiceCounts = async function () {
+  window.refreshInvoiceCounts = async function (liveRows) {
     const adminBadge = document.getElementById("invoiceAdminCount");
     const customerBadge = document.getElementById("cartCount");
     try {
-      const all = await getAllInvoices();
+      const all = Array.isArray(liveRows) && !isAdminUser() ? liveRows : await getAllInvoices();
       const activeAll = all.filter((inv) => inv && !inv.adminArchived);
       if (adminBadge) {
         const unreadAdmin = activeAll.reduce(
@@ -44611,24 +44638,38 @@ document.addEventListener("visibilitychange", () => {
     await loadCustomerInvoices();
   };
 
-  let invoiceRealtimeTimer = null;
+  let invoiceRealtimeTimer = null, invoiceRealtimeUnsub = null, invoiceRealtimeGeneration = 0;
+  const invoiceCartVisible=()=>!document.hidden && document.getElementById("cartModal")?.classList.contains("show");
 
   function stopInvoiceRealtime() {
-    if (invoiceRealtimeTimer) {
-      clearInterval(invoiceRealtimeTimer);
-      invoiceRealtimeTimer = null;
-    }
+    invoiceRealtimeGeneration++;
+    if (invoiceRealtimeTimer) {clearInterval(invoiceRealtimeTimer);invoiceRealtimeTimer=null;}
+    if (invoiceRealtimeUnsub) {try{invoiceRealtimeUnsub();}catch(_){}invoiceRealtimeUnsub=null;}
   }
 
   function startInvoiceRealtime(kind) {
     stopInvoiceRealtime();
-    if (kind === "admin") return;
-    invoiceRealtimeTimer = setInterval(async () => {
-      try {
-        await refreshInvoiceCounts();
-      } catch (_) {}
-    }, 3500);
+    if (kind === "admin" || !invoiceCartVisible()) return;
+    const generation=invoiceRealtimeGeneration;
+    const fallback=()=>{
+      if(generation!==invoiceRealtimeGeneration||invoiceRealtimeTimer)return;
+      if(invoiceRealtimeUnsub){try{invoiceRealtimeUnsub();}catch(_){}invoiceRealtimeUnsub=null;}
+      invoiceRealtimeTimer=setInterval(()=>{if(invoiceCartVisible())window.refreshInvoiceCounts().catch(()=>{});},15000);
+    };
+    try{
+      const f=window.firebaseDB,id=getDeviceId();
+      // Staff count remains on the existing staff path; customer badge uses delta sync.
+      if(isAdminUser()||!f?.onValue||!f?.query){fallback();return;}
+      const source=f.query(f.ref(f.db,INVOICE_PATH),f.orderByChild("deviceId"),f.equalTo(id));
+      invoiceRealtimeUnsub=f.onValue(source,snap=>{
+        if(generation!==invoiceRealtimeGeneration||!invoiceCartVisible()||isAdminUser()||getDeviceId()!==id)return;
+        window.refreshInvoiceCounts(Object.values(snap.val()||{})).catch(()=>{});
+      },fallback);
+    }catch(_){fallback();}
   }
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopInvoiceRealtime();else if(invoiceCartVisible())startInvoiceRealtime("customer");});
+  document.addEventListener("assal:admin-state-changed",()=>{stopInvoiceRealtime();if(invoiceCartVisible())startInvoiceRealtime("customer");});
+  window.addEventListener("pagehide",stopInvoiceRealtime);
 
   window.openCart = async function () {
     if (!canUseSalesCart()) return;
@@ -45526,7 +45567,7 @@ html.low-end-device .update-success-shell{
       throw new Error("firebaseDB not ready");
     }
     const { db, ref, get } = window.firebaseDB;
-    const snap = await get(ref(db, INVOICE_PATH));
+    const snap = await assalEconomyScopedRead(INVOICE_PATH);
     const raw = snap.exists() ? snap.val() || {} : {};
     const list = Array.isArray(raw)
       ? raw.map((value, index) => ({
@@ -46926,15 +46967,17 @@ html.low-end-device .update-success-shell{
     }
   };
 
-  window.refreshInvoiceCounts = async function () {
+  const assalEconomyCustomerInvoiceCounts = window.refreshInvoiceCounts;
+  window.refreshInvoiceCounts = async function (liveRows) {
     try {
       const badge = document.getElementById("invoiceAdminBadge");
       const activeBtn = document.getElementById("invoiceAdminActiveBtn");
       const archiveBtn = document.getElementById("invoiceAdminArchiveBtn");
-      if (!window.isAdminUser) {
+      if (!isAdminUser()) {
         if (badge) badge.style.display = "none";
         if (activeBtn) activeBtn.innerHTML = "الفواتير";
         if (archiveBtn) archiveBtn.innerHTML = "الأرشيف";
+        if(typeof assalEconomyCustomerInvoiceCounts==='function')await assalEconomyCustomerInvoiceCounts(liveRows);
         return;
       }
       const all = await getAllInvoicesFresh();
@@ -47888,13 +47931,13 @@ html.low-end-device .update-success-shell{
     const root=ref(db,AVAILABILITY_REQUEST_PATH);
     const id=deviceId || (!isAdminUser()?getDeviceId():null);
     const source=id?query(root,orderByChild('deviceId'),equalTo(id)):query(root,orderByKey(),limitToLast(101));
+    const readKey=AVAILABILITY_REQUEST_PATH+"|"+(id||"@admin-latest101");
+    let job=assalEconomyReads.get(readKey);
+    if(!job){job=av2Deadline(get(source),10000);assalEconomyReads.set(readKey,job);}
     let snap;
-    try { snap=await av2Deadline(get(source),10000); }
-    catch (error) { // A timeout is not a reason to download the entire history on submit.
-      if(sending && (error?.assalAvTimeout || !navigator.onLine))throw error;
-      // Preserve legacy fallback for explicit query failures, as before.
-      snap=await av2Deadline(get(root),10000);
-    }
+    try { snap=await job; }
+    finally {if(assalEconomyReads.get(readKey)===job)assalEconomyReads.delete(readKey);}
+    // A failed bounded query must not silently download the entire history. Existing callers handle failure/retry.
     const rows=Object.values(snap.val()||{}).filter(r=>r&&(!id||r.deviceId===id)).sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));
     return id?rows:rows.slice(0,101);
   }
@@ -57934,7 +57977,14 @@ html.assal-offline-mode #assalOfflineBanner{
 
   var PATH_VIEWS = "customerSpace/messageViews";
   var viewMap = {};
-  var unsubViews = null;
+  var viewSubscriptions = new Map();
+  var marked = new Set();
+  var marking = new Set();
+  var observedModal = null;
+  var observedWrap = null;
+  var viewObserver = null;
+  var modalObserver = null;
+  var lastViewIdentity = "";
   var markQueueTimer = null;
 
   function byId(id) {
@@ -58004,6 +58054,7 @@ html.assal-offline-mode #assalOfflineBanner{
         : viewMap && viewMap[id]
           ? viewMap[id]
           : null;
+    if (!Object.prototype.hasOwnProperty.call(viewMap, safeKey(id))) return null;
     if (!bucket || typeof bucket !== "object") return 0;
     return Object.keys(bucket).filter(Boolean).length;
   }
@@ -58058,8 +58109,9 @@ html.assal-offline-mode #assalOfflineBanner{
         node.appendChild(old);
       }
       var span = old.querySelector("span");
-      if (span) span.textContent = String(n);
-      old.title = "عدد المشاهدات: " + n;
+      var text = n === null ? "…" : String(n);
+      if (span && span.textContent !== text) span.textContent = text;
+      old.title = n === null ? "جاري جلب عدد المشاهدات" : "عدد المشاهدات: " + n;
     });
 
     // Move any older inline views counters beside the time as well, without touching message rendering.
@@ -58072,68 +58124,88 @@ html.assal-offline-mode #assalOfflineBanner{
     });
   }
 
-  function markVisibleMessages() {
-    if (!hasFirebase()) return;
-    var wrap = byId("assalCommunityMessages");
+  // A view is counted once per account/message per running page; existing server keys remain unchanged.
+  function communityOpen() {
     var modal = byId("assalCommunityModal");
-    if (!wrap || !modal || !modal.classList.contains("show")) return;
-    var f = fb();
-    var me = safeKey(deviceId());
-    var nodes = wrap.querySelectorAll(
-      '.assal-community-msg[id^="assal-community-msg-"]',
-    );
-    nodes.forEach(function (node) {
-      var id = rawMsgIdFromNode(node);
-      if (!id) return;
-      var key = safeKey(id);
-      try {
-        f.set(f.ref(f.db, PATH_VIEWS + "/" + key + "/" + me), {
-          at: Date.now(),
-          role: roleName(),
-          deviceId: deviceId(),
-        }).catch(function () {});
-      } catch (_) {}
+    return !!(modal && modal.classList.contains("show") && !document.hidden);
+  }
+  function visibleMessages(wrap) {
+    var rect = wrap.getBoundingClientRect();
+    return Array.from(wrap.querySelectorAll('.assal-community-msg[id^="assal-community-msg-"]')).filter(function(node) {
+      var r = node.getBoundingClientRect();
+      return r.height > 0 && r.bottom > rect.top && r.top < rect.bottom && r.bottom > 0 && r.top < window.innerHeight;
     });
   }
-
-  function scheduleMarkAndInject() {
-    if (markQueueTimer) clearTimeout(markQueueTimer);
-    markQueueTimer = setTimeout(function () {
-      markVisibleMessages();
-      injectBadges();
-    }, 180);
+  function stopViews() {
+    viewSubscriptions.forEach(function(stop) { try { stop(); } catch (_) {} });
+    viewSubscriptions.clear();
+    viewMap = {};
   }
-
-  function startViewsListener() {
-    if (!hasFirebase() || unsubViews) return;
-    try {
-      var f = fb();
-      unsubViews = f.onValue(
-        f.ref(f.db, PATH_VIEWS),
-        function (snap) {
-          viewMap =
-            snap && snap.exists && snap.exists() ? snap.val() || {} : {};
-          injectBadges();
-        },
-        function (err) {
-          console.warn("assal community views listener:", err);
-        },
-      );
-    } catch (e) {
-      console.warn("assal community views start:", e);
-    }
-  }
-
-  function observeCommunityDom() {
+  function syncViews() {
+    if (!communityOpen() || !hasFirebase()) { stopViews(); return; }
     var wrap = byId("assalCommunityMessages");
-    if (!wrap || wrap.dataset.assalSafeViewsObserver === "1") return;
-    wrap.dataset.assalSafeViewsObserver = "1";
-    try {
-      var obs = new MutationObserver(function () {
-        scheduleMarkAndInject();
+    if (!wrap) { stopViews(); return; }
+    var f = fb(), me = safeKey(deviceId()), admin = isAdmin();
+    var identity = me + "|" + (admin ? "admin" : "customer");
+    if (identity !== lastViewIdentity) { stopViews(); lastViewIdentity = identity; }
+    var keys = new Set(visibleMessages(wrap).map(function(node) { return safeKey(rawMsgIdFromNode(node)); }).filter(Boolean));
+    // Ordinary customers never need the full viewer list; only staff see the eye counter.
+    viewSubscriptions.forEach(function(stop,key) {
+      if (!admin || !keys.has(key)) { try { stop(); } catch (_) {} viewSubscriptions.delete(key); delete viewMap[key]; }
+    });
+    keys.forEach(function(key) {
+      var markKey = me + "|" + key;
+      if (!marked.has(markKey) && !marking.has(markKey)) {
+        marking.add(markKey);
+        // Avoid rewriting an existing view, even after restarting the app. Small child read only.
+        var ownRef = f.ref(f.db, PATH_VIEWS + "/" + key + "/" + me);
+        Promise.resolve().then(function(){ return f.get ? f.get(ownRef) : null; }).then(function(snap){
+          if (snap && snap.exists()) return;
+          if (!communityOpen() || safeKey(deviceId()) !== me) throw Error("view context changed");
+          return f.set(ownRef,{at:Date.now(),role:admin?"admin":"customer",deviceId:deviceId()});
+        }).then(function(){ marked.add(markKey); }).catch(function(){}).finally(function(){ marking.delete(markKey); });
+      }
+      if (admin && !viewSubscriptions.has(key)) {
+        try {
+          var stop = f.onValue(f.ref(f.db,PATH_VIEWS+"/"+key),function(snap){
+            if (!communityOpen() || !isAdmin() || !viewSubscriptions.has(key)) return;
+            viewMap[key]=snap.exists()?snap.val():null;
+            injectBadges();
+          },function(err){ console.warn("assal community view counter:",err); });
+          viewSubscriptions.set(key,stop);
+        } catch (_) {}
+      }
+    });
+    injectBadges();
+  }
+  function scheduleMarkAndInject() {
+    if (markQueueTimer) return;
+    markQueueTimer=setTimeout(function(){markQueueTimer=null;syncViews();},180);
+  }
+  function observeCommunityDom() {
+    var wrap=byId("assalCommunityMessages"),modal=byId("assalCommunityModal");
+    if (wrap && observedWrap !== wrap) {
+      if (viewObserver) viewObserver.disconnect();
+      if (observedWrap) observedWrap.removeEventListener("scroll",scheduleMarkAndInject);
+      observedWrap=wrap;
+      wrap.addEventListener("scroll",scheduleMarkAndInject,{passive:true});
+      viewObserver=new MutationObserver(function(records){
+        // Ignore our own badge/text changes; a real message render schedules a single sync.
+        var real=records.some(function(r){
+          var el=r.target.nodeType===1?r.target:r.target.parentElement;
+          if (el && el.closest(".assal-community-view-badge")) return false;
+          var changed=Array.from(r.addedNodes).concat(Array.from(r.removedNodes));
+          return changed.some(function(n){return n.nodeType!==1||!n.classList.contains("assal-community-view-badge");});
+        });
+        if(real) scheduleMarkAndInject();
       });
-      obs.observe(wrap, { childList: true, subtree: true });
-    } catch (_) {}
+      viewObserver.observe(wrap,{childList:true,subtree:true});
+    }
+    if(modal && observedModal!==modal){
+      if(modalObserver)modalObserver.disconnect();observedModal=modal;
+      modalObserver=new MutationObserver(function(){if(!communityOpen())stopViews();else scheduleMarkAndInject();});
+      modalObserver.observe(modal,{attributes:true,attributeFilter:["class","aria-hidden"]});
+    }
   }
 
   function bindHeaderMessagesButton() {
@@ -58160,8 +58232,7 @@ html.assal-offline-mode #assalOfflineBanner{
   function boot() {
     bindHeaderMessagesButton();
     observeCommunityDom();
-    startViewsListener();
-    scheduleMarkAndInject();
+    if (communityOpen()) scheduleMarkAndInject(); else stopViews();
   }
 
   var oldOpen = window.openAssalCommunitySpace;
@@ -58177,6 +58248,11 @@ html.assal-offline-mode #assalOfflineBanner{
   }
 
   document.addEventListener("DOMContentLoaded", boot);
+  document.addEventListener("visibilitychange", boot);
+  document.addEventListener("assal:admin-state-changed", boot);
+  window.addEventListener("pagehide", stopViews);
+  window.addEventListener("online", boot);
+  window.addEventListener("resize", scheduleMarkAndInject);
   window.addEventListener("focus", function () {
     setTimeout(boot, 250);
   });
