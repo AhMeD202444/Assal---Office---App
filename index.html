@@ -19003,6 +19003,7 @@ import {
   orderByKey,
   orderByChild,
   startAt,
+  endAt,
   equalTo,
   limitToLast,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -19058,6 +19059,7 @@ window.firebaseDB = {
   orderByKey,
   orderByChild,
   startAt,
+  endAt,
   equalTo,
   limitToLast,
 };
@@ -24922,20 +24924,34 @@ window.closeAssalCommunityImageViewer = function () {
   document.getElementById("assalCommunityFullImage")?.classList.remove("show");
 };
 
+// ECONOMY V3: the initial admin badge never needs the archived message bodies.
+// Firebase ordering places null (legacy missing flag) and false before true.
+async function assalE3ActiveMaterialBadgeRead() {
+  const f=window.firebaseDB;
+  const key='materialRequests|@admin-active-badge';
+  if(assalEconomyReads.has(key))return assalEconomyReads.get(key);
+  const source=f.query(f.ref(f.db,'materialRequests'),f.orderByChild('archivedForAdmin'),f.endAt(false));
+  const job=Promise.resolve().then(()=>f.get(source));
+  assalEconomyReads.set(key,job);
+  try{return await job;}finally{if(assalEconomyReads.get(key)===job)assalEconomyReads.delete(key);}
+}
 window.refreshMaterialRequestCount = async function () {
+  const badgeAdmin=isAdminUser(),badgeDevice=getDeviceId();
+  const sameBadgeIdentity=()=>badgeAdmin===isAdminUser()&&badgeDevice===getDeviceId();
   const adminBadge = document.getElementById("requestAdminCount");
   const userBadge = document.getElementById("requestUserCount");
   try {
-    const arr = await getAllMaterialRequests();
-    if (adminBadge) {
+    const arr = badgeAdmin ? Object.values((await assalE3ActiveMaterialBadgeRead()).val()||{}) : await getAllMaterialRequests();
+    if(!sameBadgeIdentity())return;
+    if (adminBadge && badgeAdmin) {
       const activeAdminCount = arr.filter(
         (r) => r && !r.archivedForAdmin,
       ).length;
       adminBadge.textContent = String(activeAdminCount);
       adminBadge.style.display = activeAdminCount > 0 ? "flex" : "none";
     }
-    if (userBadge) {
-      const deviceId = getDeviceId();
+    if (userBadge && !badgeAdmin) {
+      const deviceId = badgeDevice;
       const visibleForCustomer = arr.filter(
         (r) => r && r.deviceId === deviceId && !r.customerDeleted,
       );
@@ -24955,14 +24971,7 @@ window.refreshMaterialRequestCount = async function () {
     }
   } catch (err) {
     console.error("refreshMaterialRequestCount:", err);
-    if (adminBadge) {
-      adminBadge.textContent = "0";
-      adminBadge.style.display = "none";
-    }
-    if (userBadge) {
-      userBadge.textContent = "0";
-      userBadge.style.display = "none";
-    }
+    // Preserve the last confirmed badge on transient failures; no full-root fallback.
   }
 };
 
@@ -47972,10 +47981,14 @@ html.low-end-device .update-success-shell{
   }
 
   window.refreshAvailabilityRequestCount = async function () {
+    const badgeAdmin=isAdminUser(),badgeDevice=getDeviceId(),badgeBranch=badgeAdmin?getCurrentAvailabilityAdminBranchKey():'';
+    const sameBadgeIdentity=()=>badgeAdmin===isAdminUser()&&badgeDevice===getDeviceId()&&(!badgeAdmin||badgeBranch===getCurrentAvailabilityAdminBranchKey());
+    if(badgeAdmin&&av2Open()&&av2.loaded&&av2.verified&&av2.uid===av2UID()&&av2.branch===badgeBranch){av2Badge();return;}
     const adminBadge = document.getElementById("availabilityAdminCount");
     const userBadge = document.getElementById("availabilityUserCount");
     try {
       const arr = await getAllAvailabilityRequests();
+      if(!sameBadgeIdentity())return;
       if (adminBadge && !(isAdminUser() && av2Open() && av2.loaded)) {
         const branchKey = getCurrentAvailabilityAdminBranchKey();
         const activeAdminCount = (isAdminUser()?arr:[]).filter(r=>r&&av2Kind(r,branchKey)==='active').length;
@@ -69666,7 +69679,11 @@ html.low-end-device .assal-msg .am-typing-bubble{box-shadow:none}
     window.sendAdminReply=send;window.sendCustomerReply=send;window.submitMaterialRequest=send;
     window.openAdminChatWithCustomer=async function(id){if(!admin()||!allowed())return;const me=clean(id);if(!me)return;try{const f=await waitFirebase(),snap=await f.get(f.ref(f.db,'customerProfiles/'+me));const profile={...(snap.exists()?snap.val():{}),deviceId:me};window.closeCustomersAdminModal?.();await open({adminOnly:true,deviceId:me,profile});}catch(_){toast('تعذّر فتح محادثة الزبون.');}};
     const originalRefresh=window.refreshMaterialRequestCount;
-    window.refreshMaterialRequestCount=async function(){if(S.loaded){buildGroups();updateBadge();return;}return typeof originalRefresh==='function'?originalRefresh.apply(this,arguments):undefined;};
+    const badgeIdentity=()=>{const role=admin()?'admin':'customer';return role+':'+device()+':'+(role==='admin'?branch():'');};
+    window.refreshMaterialRequestCount=async function(){if(S.loaded&&S.identity===badgeIdentity()){buildGroups();updateBadge();return;}return typeof originalRefresh==='function'?originalRefresh.apply(this,arguments):undefined;};
+    // A previous account's open stream must not keep downloading or updating the new account's badge.
+    function reconcileBadgeIdentity(){if(S.identity&&S.identity!==badgeIdentity()){if(S.open)close();resetIdentity();S.identity='';S.role='';S.me='';window.refreshMaterialRequestCount().catch(()=>{});}}
+    document.addEventListener('assal:admin-state-changed',reconcileBadgeIdentity);window.addEventListener('storage',reconcileBadgeIdentity);
     window.assalOpenMessengerFromNotification=payload=>open({requestId:payload?.requestId||payload?.data?.requestId,messageId:payload?.messageId||payload?.data?.messageId});
     window.assalMessengerBack=back;
     window.__ASSAL_PRIVATE_VOICE_CONTEXT__=()=>({open:!!S.open,ready:!!S.loaded&&!!S.profileReady&&!!currentGroup()&&allowed()&&!S.editing,group:S.active});
