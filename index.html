@@ -17,11 +17,20 @@
       ? String(window.Android.getAssalAndroidIdentity()||'') : '';
     if(!/^AND-[A-F0-9]{32}$/.test(nativeId))return;
     window.__ASSAL_ANDROID_DEVICE_ID_V1__=nativeId;
-    // Boot gate is only for Android without a locally activated session.
-    window.__ASSAL_ANDROID_RESTORE_PENDING__=(localStorage.getItem('isActivated')!=='true'
+    const saved=localStorage.getItem('device_id')||'';
+    const verified=localStorage.getItem('assal_profile_verified_v1')||'';
+    const binding=localStorage.getItem('assal_android_device_linked_v1')||'';
+    const boundHere=binding.startsWith(nativeId+'|');
+    const valid=/^(?:DEV-[A-Z0-9-]{7,24}|AND-[A-F0-9]{32})$/.test(saved);
+    const active=localStorage.getItem('isActivated')==='true';
+    // A verified local account can start offline. Resolve conflicting IDs before opening a form.
+    const ambiguous=active && localStorage.getItem('isAdmin')!=='true' && (!valid ||
+      (boundHere ? binding!==nativeId+'|'+saved : verified!==saved));
+    window.__ASSAL_ANDROID_CHECK_ACTIVE__=ambiguous;
+    window.__ASSAL_ANDROID_RESTORE_PENDING__=((!active||ambiguous)
       &&localStorage.getItem('assal_android_intentional_logout_v1')!=='1'
       &&sessionStorage.getItem('forcedActivationReason')!=='admin_password_upgrade');
-    if(!localStorage.getItem('device_id')){
+    if(!saved && !ambiguous){
       localStorage.setItem('device_id',nativeId);
       window.__ASSAL_ANDROID_FIRST_ID_V1__=true;
     }
@@ -15229,6 +15238,41 @@ body.assal-ads-editing{overflow:hidden!important}
 
 .as-public-notice{position:fixed;top:max(64px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483646;width:max-content;max-width:calc(100vw - 28px);padding:11px 17px;border:1px solid #37778a;border-radius:12px;background:#103247;color:#e4fff7;box-shadow:0 12px 35px #0008;text-align:center;font:600 calc(12px * var(--ap-scale,1))/1.8 var(--ap-font, "Assal Cairo",Cairo,Tahoma,sans-serif);pointer-events:none}
 </style>
+<style id="assal-registration-design">
+
+#customerProfileModal .customer-profile-input,#customerProfileModal .customer-profile-submit,#customerProfileModal .customer-profile-input::placeholder{font-family:var(--ap-font,'Assal Cairo',sans-serif)!important}
+#customerProfileModal{padding-block:max(10px,env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px))!important}
+#customerProfileModal .customer-profile-shell{transform:none!important;max-height:100%!important}
+#customerProfileModal{direction:rtl;padding:clamp(12px,4.5vw,24px);box-sizing:border-box;align-items:center;justify-content:center;background:rgba(3,9,20,.68);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);color-scheme:dark}
+#customerProfileModal *,#customerProfileModal *::before,#customerProfileModal *::after{box-sizing:border-box}
+#customerProfileModal .customer-profile-shell{display:flex;flex-direction:column;position:relative;width:100%;max-width:372px;max-height:100%;min-height:0;overflow:hidden;isolation:isolate;margin:0;padding:0;border-radius:23px;border:1px solid #344858;box-shadow:0 18px 56px #01091570,inset 0 1px #ffffff0d;background:linear-gradient(155deg,#132234 0%,#0e1a29 60%,#101c2b 100%);font-family:var(--ap-font,'Assal Cairo',sans-serif);color:#f5fbff;text-align:right}
+#customerProfileModal .customer-profile-top{flex:none;position:relative;overflow:hidden;display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;border-bottom:1px solid #78e9db44;padding:15px 18px;background:radial-gradient(ellipse at 90% -60%,#218d82a8,transparent 75%),linear-gradient(108deg,#102339,#11323e 62%,#16424a)}
+#customerProfileModal .arp-circuit{position:absolute;left:0;top:0;width:40%;height:100%;pointer-events:none}
+#customerProfileModal .arp-brand{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,#7dfce2,#1acdb7);box-shadow:inset 0 1px #ffffff99,0 5px 16px #05152435}
+#customerProfileModal .arp-brand svg{display:block;width:68%;height:68%}
+#customerProfileModal .customer-profile-copy{position:relative;text-align:right;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+#customerProfileModal .customer-profile-copy h3{margin:0;padding:0;font-size:calc(19px * var(--ap-scale,1));line-height:1.45;color:#fff;font-weight:850}
+#customerProfileModal .arp-assal{color:#77efda;line-height:1.4;font:800 10.5px/1.35 'Assal Cairo',sans-serif;letter-spacing:2.5px;margin-left:-2.5px}
+#customerProfileModal .customer-profile-body{min-height:0;flex:0 1 auto;overflow:auto;overscroll-behavior:contain;padding:17px 16px 16px;scroll-padding:12px;scrollbar-width:thin;scrollbar-color:#3a766e transparent}
+#customerProfileModal .customer-profile-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
+#customerProfileModal .customer-profile-field{position:relative;display:block;min-width:0}
+#customerProfileModal .arp-ic{display:grid;place-items:center;width:46px;position:absolute;right:1px;top:1px;bottom:1px;color:#66e3ce;pointer-events:none;z-index:1}
+#customerProfileModal .arp-ic:after{content:"";position:absolute;left:0;width:1px;height:19px;background:#2a4353}
+#customerProfileModal .customer-profile-input{appearance:none;display:block;margin:0;outline:0;width:100%;height:calc(50px * var(--ap-scale,1));min-height:46px;min-width:0;background:#0a1523;border:1px solid #2b4153;border-radius:13px;box-shadow:inset 0 2px 3px #050b171f;color:#f5fbff;caret-color:#5bf5d4;direction:rtl;text-align:right;font:650 calc(14px * var(--ap-scale,1))/1.55 var(--ap-font,'Assal Cairo',sans-serif);padding:0 60px 0 13px;transition:border-color .14s ease,box-shadow .14s ease;-webkit-user-select:text;user-select:text}
+#customerProfileModal #customerProfilePhone{direction:ltr!important;unicode-bidi:isolate;text-align:right;font-variant-numeric:tabular-nums}
+#customerProfileModal .customer-profile-input::placeholder{color:#b7c7d8;opacity:1;direction:rtl;text-align:right;font-weight:600;letter-spacing:0}
+#customerProfileModal .customer-profile-input:focus{border-color:#40d6bd;box-shadow:0 0 0 3px #3de7d412;background:#0b1926}
+#customerProfileModal .customer-profile-input.is-invalid{border-color:#ee7787!important;box-shadow:0 0 0 2px #ff536212!important}
+#customerProfileModal .customer-profile-actions{padding:4px 0 0;margin:0;display:flex}
+#customerProfileModal .customer-profile-submit{align-items:center;justify-content:center;flex-direction:row;display:flex;gap:10px;min-height:47px;margin:0;padding:8px 10px;border:0;border-radius:13px;font:850 calc(15px * var(--ap-scale,1))/1.55 var(--ap-font,'Assal Cairo',sans-serif);cursor:pointer;box-shadow:0 4px 14px #0ac7a515,inset 0 1px #ffffff5c;color:#052832;background:linear-gradient(105deg,#27cebb,#62f0ce);width:100%;transition:filter .15s;animation:none}
+#customerProfileModal .customer-profile-submit svg{width:19px;height:19px;stroke-width:2.25}
+#customerProfileModal .customer-profile-submit:active{filter:brightness(.94);transform:none}
+#customerProfileModal .customer-profile-submit:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#customerProfileModal .customer-profile-submit.is-error{background:#682a39;color:#ffe2e5;box-shadow:inset 0 0 0 1px #cd5165;font-size:calc(13px * var(--ap-scale,1))}
+#customerProfileModal .customer-profile-submit.is-busy{pointer-events:none;opacity:.88}
+@media(max-height:435px){#customerProfileModal{padding-block:8px}#customerProfileModal .customer-profile-top{padding:9px 14px}#customerProfileModal .arp-brand{width:38px;height:38px;border-radius:12px}#customerProfileModal .customer-profile-body{padding:12px}#customerProfileModal .customer-profile-grid{gap:8px}#customerProfileModal .customer-profile-input{height:44px;min-height:44px}#customerProfileModal .customer-profile-submit{min-height:44px}}
+@media(max-height:320px){#customerProfileModal .customer-profile-shell{overflow-y:auto}#customerProfileModal .customer-profile-body{flex:none;overflow:visible}}
+</style>
 </head>
 <body>
   
@@ -18842,34 +18886,24 @@ body.asm-menu-still,body.asm-menu-still>.container,body.asm-menu-still #newsTick
   </section>
 </div>
 
-<div id="customerProfileModal" class="customer-profile-modal" aria-hidden="true">
-  <div class="customer-profile-shell" role="dialog" aria-modal="true" aria-label="تسجيل بيانات الزبون">
-    <div class="customer-profile-top">
-      <div class="customer-profile-icon"><i class="fas fa-id-card"></i></div>
-      <div class="customer-profile-copy">
-        <h3>تسجيل بيانات الزبون</h3>
-      </div>
+<div id="customerProfileModal" class="customer-profile-modal" aria-hidden="true" dir="rtl">
+  <div class="customer-profile-shell" role="dialog" aria-modal="true" aria-labelledby="arp-title">
+    <div class="customer-profile-top"><svg class="arp-circuit" viewBox="0 0 140 80" preserveAspectRatio="xMinYMid slice" aria-hidden="true" fill="none" stroke="#69f6df" stroke-width="1.2">
+<g opacity=".21"><path d="M-4 10H26L49 33H74L88 19h18M-4 20H22L45 43H66L88 65H103M-4 42H16L29 55H52L79 82M-4 72H26L35 63H47L66 82M-5 32h20l10 10M39-2L61 20H72L93-1"/>
+<circle cx="106" cy="19" r="3.5"/><circle cx="103" cy="65" r="3.5"/><circle cx="25" cy="42" r="3.5"/></g>
+<path d="M-2 20H22L45 43H66" stroke-width="1.5" opacity=".63"/><circle cx="66" cy="43" r="7" fill="#5df3d9" opacity=".12" stroke="none"/><circle cx="66" cy="43" r="3" fill="#80ffde" stroke="none"/>
+<circle cx="106" cy="19" r="1.7" fill="#85f9e8" stroke="none" opacity=".56"/><circle cx="25" cy="42" r="1.7" fill="#85f9e8" opacity=".55" stroke="none"/></svg>
+     <span class="arp-brand" aria-hidden="true"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#092439" d="M1 29 13 4q.5-1 1.8-1h3L8 29Zm11-9h8l-3-8 3-7 11 24h-7l-1.7-4H10z"/></svg></span>
+     <div class="customer-profile-copy"><h3 id="arp-title">تسجيل بياناتك</h3><span class="arp-assal" dir="ltr">ASSAL PRICE</span></div>
     </div>
     <div class="customer-profile-body">
       <div class="customer-profile-grid">
-        <div class="customer-profile-field">
-          <label class="customer-profile-label" for="customerProfileName">اسم الزبون</label>
-          <input id="customerProfileName" class="customer-profile-input" type="text" maxlength="60" enterkeyhint="next" autocomplete="name" autocapitalize="words" placeholder="اكتب الاسم الكامل">
-        </div>
-        <div class="customer-profile-field">
-          <label class="customer-profile-label" for="customerProfilePhone">رقم الهاتف</label>
-          <input id="customerProfilePhone" class="customer-profile-input" type="tel" maxlength="11" inputmode="numeric" enterkeyhint="next" pattern="[0-9]*" dir="ltr" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="مثال: 07712345678" oninput="sanitizeRequestPhone(this); onCustomerProfilePhoneInput(this)">
-        </div>
-        <div class="customer-profile-field full">
-          <label class="customer-profile-label" for="customerProfileAddress">عنوان مكتب الصيانة</label>
-          <input id="customerProfileAddress" class="customer-profile-input" type="text" maxlength="120" enterkeyhint="done" autocomplete="street-address" placeholder="اكتب عنوان مكتب الصيانة بالتفصيل">
-        </div>
-        <div class="customer-profile-actions full">
-          <button id="customerProfileSubmitBtn" class="customer-profile-submit" type="button" onclick="submitCustomerProfile()">
-            <i class="fas fa-user-plus"></i>
-            تسجيل
-          </button>
+        <div class="customer-profile-field"><span class="arp-ic"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.25" r="4.05"/><path d="M4.2 20.7v-1.35c0-3.7 3.4-5.5 7.8-5.5s7.8 1.8 7.8 5.5v1.35"/></svg></span><input id="customerProfileName" class="customer-profile-input" type="text" maxlength="60" enterkeyhint="next" autocomplete="name" autocapitalize="words" placeholder="اسم الزبون" aria-label="اسم الزبون" aria-required="true"></div>
+<div class="customer-profile-field"><span class="arp-ic"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.3" y="2" width="13.4" height="20" rx="3"/><path d="M10.3 5h3.4M11 18.9h2"/></svg></span><input id="customerProfilePhone" class="customer-profile-input" type="tel" maxlength="11" inputmode="numeric" enterkeyhint="next" pattern="[0-9]*" dir="ltr" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="رقم الهاتف" aria-label="رقم الهاتف" aria-required="true" oninput="sanitizeRequestPhone(this); onCustomerProfilePhoneInput(this)"></div>
+<div class="customer-profile-field"><span class="arp-ic"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5.8-8 12-8 12s-8-6.2-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.85"/></svg></span><input id="customerProfileAddress" class="customer-profile-input" type="text" maxlength="120" enterkeyhint="done" autocomplete="street-address" placeholder="عنوان مكتب الصيانة" aria-label="عنوان مكتب الصيانة" aria-required="true"></div>
 
+        <div class="customer-profile-actions">
+          <button id="customerProfileSubmitBtn" class="customer-profile-submit" type="button" onclick="submitCustomerProfile()" aria-live="polite">تسجيل ومتابعة<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
         </div>
       </div>
     </div>
@@ -19675,6 +19709,7 @@ function getCurrentPushDeviceId() {
   } catch (_) {}
   try {
     let id = localStorage.getItem("device_id");
+    if (!id && window.__ASSAL_ANDROID_CHECK_ACTIVE__ && window.__ASSAL_ANDROID_RESTORE_PENDING__) return window.__ASSAL_ANDROID_DEVICE_ID_V1__;
     if (!id) {
       id =
         "DEV-" +
@@ -20024,6 +20059,7 @@ async function syncCurrentPushRegistration() {
 }
 
 window.syncDeviceContextToNative = function () {
+  if (window.__ASSAL_ANDROID_RESTORE_PENDING__) return {ok:false, reason:"identity-pending"};
   try {
     const deviceId = String(
       (typeof getCurrentPushDeviceId === "function"
@@ -22645,6 +22681,9 @@ function updateRequestCustomerEntryPoints() {
 // هوية الجهاز والجلسة
 function getDeviceId() {
   let id = localStorage.getItem("device_id");
+  // Do not persist a random DEV identity during recovery of an activated Android session.
+  if (!id && window.__ASSAL_ANDROID_CHECK_ACTIVE__ && window.__ASSAL_ANDROID_RESTORE_PENDING__)
+    return window.__ASSAL_ANDROID_DEVICE_ID_V1__;
   if (!id) {
     id =
       "DEV-" +
@@ -23159,6 +23198,9 @@ const assalPausedPageAnimations = new Set();
 const assalPausedPageTweens = new Set();
 const assalVisualTimers = new Set();
 let assalActiveModalRoots = [];
+let assalChatHeader = null;
+const ASSAL_CHAT_SURFACES = '#requestAdminModal.assal-msg.show,#requestTrackModal.assal-msg.show,#assalCommunityModal.show';
+const ASSAL_CHAT_LAYERS = '[data-am="directory"],[data-am="dialog"],[data-am="imageView"],[data-am="menu"]';
 let assalPageIsLocked = false;
 let assalPageScroll = null;
 let assalLastPageFocus = null;
@@ -23218,7 +23260,7 @@ function assalModalRoot(el) {
   return root;
 }
 function assalInsideActiveModal(el) {
-  return el instanceof Element && assalActiveModalRoots.some(root => root === el || root.contains(el));
+  return el instanceof Element && (assalChatHeader?.contains(el) || assalActiveModalRoots.some(root => root === el || root.contains(el)));
 }
 function assalIsFrozenElement(el) {
   return el instanceof Element && !!el.closest('[data-assal-bg-frozen]');
@@ -23261,6 +23303,10 @@ function syncGlobalModalLock() {
   });
   assalActiveModalRoots = [...roots].filter(root => ![...roots].some(other => other !== root && other.contains(root)));
   const shouldLock = assalActiveModalRoots.length > 0;
+  // Messenger shares the fixed app header. Never register the header itself as a dialog.
+  assalChatHeader = shouldLock && [...roots].every(root => root.matches(ASSAL_CHAT_SURFACES)
+    && ![...root.querySelectorAll(ASSAL_CHAT_LAYERS)].some(assalModalIsRendered))
+    ? document.querySelector('body > .header.asm-ready') : null;
   const changed = shouldLock !== assalPageIsLocked;
   if (shouldLock && changed) assalPageScroll = { x: window.scrollX, y: window.scrollY };
   assalPageIsLocked = shouldLock;
@@ -23277,7 +23323,7 @@ function syncGlobalModalLock() {
     });
     const visit = parent => {
       [...parent.children].forEach(child => {
-        if (roots.has(child) || /^(SCRIPT|STYLE|LINK|META|TEMPLATE)$/.test(child.tagName)) return;
+        if (child === assalChatHeader || roots.has(child) || /^(SCRIPT|STYLE|LINK|META|TEMPLATE)$/.test(child.tagName)) return;
         if (paths.has(child)) visit(child);
         else nextFrozen.add(child);
       });
@@ -23334,6 +23380,8 @@ const globalLockAttributeObserver = new MutationObserver(scheduleGlobalModalLock
 });
 function observeModalLockTargets(root) {
   const nodes = [];
+  if (root?.matches?.(ASSAL_CHAT_LAYERS)) nodes.push(root);
+  root?.querySelectorAll?.(ASSAL_CHAT_LAYERS).forEach(el => nodes.push(el));
   if (root?.matches?.(ASSAL_MODAL_LOCK_TARGET_SELECTOR)) nodes.push(root);
   root?.querySelectorAll?.(ASSAL_MODAL_LOCK_TARGET_SELECTOR).forEach(el => nodes.push(el));
   nodes.forEach(el => {
@@ -23520,7 +23568,9 @@ function setCustomerProfileSubmitState(
   if (type === "busy") btn.classList.add("is-busy");
   if (type === "success") btn.classList.add("is-success");
   if (type === "error") btn.classList.add("is-error");
-  btn.innerHTML = `<i class="fas ${icon}"></i>${title}`;
+  btn.disabled = type === 'busy' || type === 'success';
+  if (type === 'idle') btn.innerHTML = 'تسجيل ومتابعة<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>';
+  else btn.innerHTML = `<i class="fas ${icon}"></i>${title}`;
 }
 
 window.onCustomerProfilePhoneInput = function (input) {
@@ -23537,7 +23587,19 @@ window.onCustomerProfilePhoneInput = function (input) {
 };
 
 // نافذة تسجيل بيانات الزبون
+function assalCompleteRegistration(p) {
+  return !!p && ['name','phone','address'].every(k => String(p[k] || '').trim());
+}
+function assalAccountReadFailed() {
+  window.showElegantTopToast?.('تعذّر التحقق من بياناتك. أعد المحاولة بعد عودة الاتصال.', 'warning', 3400);
+}
 function openCustomerProfileModal(prefill = {}) {
+  if (!assalProfileEligible() || customerBlockedStateActive || prefill?.blocked) return;
+  // A secondary request cannot turn a verified or unresolved account into a new one.
+  if (!assalCompleteRegistration(prefill) && assalProfileDecision?.kind !== 'missing') {
+    assalAccountReadFailed();
+    return;
+  }
   const modal = document.getElementById("customerProfileModal");
   if (!modal) return;
   const nameInput = document.getElementById("customerProfileName");
@@ -23580,9 +23642,9 @@ let assalProfileBootStarted = false;
 window.__ASSAL_CUSTOMER_STARTUP_LOCK__ = false;
 let assalStartupAdReleased = false;
 function assalReleaseStartupAd() {
+  window.__ASSAL_CUSTOMER_STARTUP_LOCK__ = false;
   if (assalStartupAdReleased) return;
   assalStartupAdReleased = true;
-  window.__ASSAL_CUSTOMER_STARTUP_LOCK__ = false;
   // Keep the original advertisement logic; run it only for a verified account.
   if (typeof LuxAds !== 'undefined' && LuxAds && typeof LuxAds.maybeShow === 'function')
     LuxAds.maybeShow();
@@ -23776,9 +23838,11 @@ window.submitCustomerProfile = async function () {
 // Do not issue separate GET reads on startup / focus / visibility.
 
 async function getCustomerProfileForChat() {
-  if (!window.firebaseDB || !window.firebaseDB.db) return null;
+  if (!window.firebaseDB?.db || !assalProfileEligible()) throw Error('profile-unavailable');
   const { db, ref, get } = window.firebaseDB;
-  const snap = await get(ref(db, `customerProfiles/${getDeviceId()}`));
+  const account = getDeviceId();
+  const snap = await get(ref(db, `customerProfiles/${account}`));
+  if (!assalProfileEligible() || getDeviceId() !== account) throw Error('profile-changed');
   if (!snap.exists()) return null;
   const profile = snap.val() || {};
   if (profile && profile.blocked) {
@@ -23811,6 +23875,8 @@ window.openRequestModal = async function () {
     }
   } catch (err) {
     console.error("openRequestModal profile check:", err);
+    assalAccountReadFailed();
+    return;
   }
 
   const modal = document.getElementById("requestModal");
@@ -24055,7 +24121,10 @@ async function getAssalCommunityUser() {
   let profile = null;
   try {
     profile = await getCustomerProfileForChat();
-  } catch (_) {}
+  } catch (error) {
+    assalAccountReadFailed();
+    throw error;
+  }
   if (profile && profile.blocked) {
     showCustomerBlockedOverlay(profile);
     throw new Error("blocked");
@@ -25318,6 +25387,8 @@ window.submitMaterialRequest = async function () {
     profile = await getCustomerProfileForChat();
   } catch (err) {
     console.error("submitMaterialRequest profile load:", err);
+    assalAccountReadFailed();
+    return;
   }
 
   if (profile && profile.blocked) {
@@ -27604,14 +27675,72 @@ function startCustomerBlockedWatcher(retries = 20) {
   if (customerBlockedWatcherStop) return; // exactly one active listener
   const { db, ref, onValue } = window.firebaseDB;
   const listeningId = getDeviceId();
-  customerBlockedWatcherStop = onValue(
-    ref(db, `customerProfiles/${listeningId}`),
-    (snap) => {
-      if (!assalProfileEligible() || getDeviceId() !== listeningId) return;
+  const accountRef = ref(db, `customerProfiles/${listeningId}`);
+  const current = () => assalProfileEligible() && getDeviceId() === listeningId;
+  let cancelCheck = null;
+  function stopCheck() {
+    if (cancelCheck) cancelCheck();
+    cancelCheck = null;
+  }
+  function failedCheck() {
+    stopCheck();
+    if (!current()) return;
+    assalProfileDecision = {kind:'error'};
+    window.__ASSAL_CUSTOMER_STARTUP_LOCK__ = true;
+    assalProfileWaitingLayer(true,true);
+  }
+  // For a known account only: wait for a stable, connected read before opening registration.
+  // A newer subscription event (including a ban) supersedes this check immediately.
+  function verifyIncomplete() {
+    if (cancelCheck) return;
+    assalProfileDecision = null;
+    window.__ASSAL_CUSTOMER_STARTUP_LOCK__ = true;
+    assalProfileWaitingLayer(true);
+    let cancelled=false, connected=false, detach, delay, timeout, reading=false;
+    cancelCheck = () => {
+      cancelled=true;
+      clearTimeout(delay);
+      clearTimeout(timeout);
+      if (detach) detach();
+    };
+    timeout=setTimeout(failedCheck,8500);
+    try {
+      detach=onValue(ref(db,'.info/connected'), state => {
+        if (cancelled) return;
+        connected=state.val()===true;
+        clearTimeout(delay);
+        if (!connected) { if (reading) failedCheck(); return; }
+        if (reading) return;
+        delay=setTimeout(async () => {
+          if (cancelled || !current() || !connected) return;
+          reading=true;
+          try {
+            const confirmed=await window.firebaseDB.get(accountRef);
+            if (cancelled) return;
+            if (!current()) {stopCheck(); return;}
+            if (!connected || navigator.onLine===false) {failedCheck(); return;}
+            stopCheck();
+            applySnapshot(confirmed,true);
+          } catch (_) { if (!cancelled) failedCheck(); }
+        },450);
+      },failedCheck);
+      if (cancelled && detach) detach();
+    } catch (_) { failedCheck(); }
+  }
+  function applySnapshot(snap, confirmed=false) {
+      if (!current()) {stopCheck(); return;}
       const profile = snap.exists() ? snap.val() || {} : null;
-      const blocked = !!(profile && profile.blocked === true);
-      const complete = !!(profile && String(profile.name || '').trim()
-        && String(profile.phone || '').trim() && String(profile.address || '').trim());
+      const blocked = profile?.blocked === true;
+      const complete = assalCompleteRegistration(profile);
+      if (!blocked && !complete && !confirmed && assalProfileDecision?.kind!=='missing') {
+        const linked = localStorage.getItem('assal_android_device_linked_v1') || '';
+        if (localStorage.getItem(ASSAL_PROFILE_CHECK_KEY)===listeningId ||
+            linked.endsWith('|'+listeningId) || assalProfileDecision?.kind==='complete' || cancelCheck) {
+          verifyIncomplete();
+          return;
+        }
+      }
+      stopCheck();
       if (blocked) {
         localStorage.removeItem(ASSAL_PROFILE_CHECK_KEY);
         assalProfileDecision = {kind:'blocked', profile};
@@ -27627,9 +27756,9 @@ function startCustomerBlockedWatcher(retries = 20) {
         localStorage.setItem(ASSAL_PROFILE_CHECK_KEY, listeningId);
         const wasMissing = assalProfileDecision?.kind === 'missing';
         assalProfileDecision = {kind:'complete', profile};
-        if (wasMissing) closeCustomerProfileModal();
+        if (wasMissing && !customerProfileSubmitting) closeCustomerProfileModal();
         assalProfileWaitingLayer(false);
-        if (!assalStartupAdReleased) assalReleaseStartupAd();
+        assalReleaseStartupAd();
       } else {
         localStorage.removeItem(ASSAL_PROFILE_CHECK_KEY);
         const previouslyMissing = assalProfileDecision?.kind === 'missing';
@@ -27639,8 +27768,10 @@ function startCustomerBlockedWatcher(retries = 20) {
         if (!previouslyMissing && !customerProfileSubmitting) openCustomerProfileModal(profile||{});
       }
       customerProfilePromptQueued = false;
-    },
-    (err) => {
+  }
+  customerBlockedWatcherStop = onValue(accountRef, snap => applySnapshot(snap), (err) => {
+      stopCheck();
+      if (!current()) return;
       console.warn('ASSAL account live listener:', err?.message || err);
       if (window.__ASSAL_CUSTOMER_STARTUP_LOCK__ &&
           assalProfileDecision?.kind !== 'missing') {
@@ -29363,7 +29494,9 @@ window.onload = function () {
     // ✅ Restore: إذا انمسح isActivated أثناء الصيانة، رجّعه من النسخة الاحتياطية
     if (
       localStorage.getItem("isActivated") !== "true" &&
-      localStorage.getItem(activatedBackupKey) === "true"
+      localStorage.getItem(activatedBackupKey) === "true" &&
+      localStorage.getItem('assal_android_intentional_logout_v1')!=='1' &&
+      sessionStorage.getItem('forcedActivationReason')!=='admin_password_upgrade'
     ) {
       localStorage.setItem("isActivated", "true");
       localStorage.removeItem(activatedBackupKey);
@@ -47301,11 +47434,84 @@ html.low-end-device .update-success-shell{
   function hasNativeUpdateBridge() {
     return !!(
       window.Android &&
-      typeof window.Android.startNativeApkUpdate === "function"
+      (typeof window.Android.startNativeApkUpdateChecked === "function" ||
+       typeof window.Android.startNativeApkUpdate === "function")
     );
   }
 
+  let nativeFeedbackTimer = 0, completionTimer = 0;
+  function clearInstallWait() {
+    clearTimeout(nativeFeedbackTimer);
+    clearTimeout(completionTimer);
+    completionTimer = 0;
+    document.getElementById("assalUpdateAlternative")?.remove();
+  }
+  // For WebViews already installed on phones. Only offer the exact HTTPS asset
+  // from the validated release. Never infer a verified APK from a byte count.
+  function offerUpdateLink() {
+    const url = updateState.remote?.apkUrl;
+    const footer = document.querySelector(".force-update-container .force-update-footer");
+    if (!footer || !url || document.getElementById("assalUpdateAlternative")) return;
+    const tag = "v"+updateState.remote.versionName+"-build-"+updateState.remote.versionCode;
+    if (url !== "https://github.com/AhMeD202444/assal-price-updates/releases/download/"+tag+"/app-release.apk") return;
+    const panel = document.createElement("div");
+    panel.id = "assalUpdateAlternative";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "نسخ رابط التحديث للمتصفح";
+    btn.addEventListener("click", async () => {
+      const status = document.getElementById("appUpdateStatusText");
+      let copied = false;
+      try { await navigator.clipboard.writeText(url); copied = true; } catch (_) {}
+      if (!panel.isConnected) return;
+      if (!copied) {
+        let field = panel.querySelector("input");
+        if (!field) {
+          field = document.createElement("input");
+          field.readOnly = true;
+          field.dir = "ltr";
+          field.value = url;
+          field.setAttribute("aria-label", "رابط التحديث الرسمي");
+          panel.appendChild(field);
+        }
+        field.focus({preventScroll:true});
+        field.select();
+        field.setSelectionRange(0,url.length);
+        try { copied = document.execCommand("copy"); } catch (_) {}
+        if (copied) field.remove();
+      }
+      if (status) status.textContent = copied
+        ? "نُسخ الرابط. الصقه في المتصفح ونزّل التحديث وثبّته دون حذف عسل."
+        : "اضغط مطولاً لنسخ الرابط وافتحه بالمتصفح. لا تحذف عسل.";
+    });
+    panel.appendChild(btn);
+    const hint = document.getElementById("appUpdateInstallHint");
+    if (hint) hint.style.display = "none";
+    footer.appendChild(panel);
+  }
+  function watchNativeInstall() {
+    clearTimeout(nativeFeedbackTimer);
+    nativeFeedbackTimer = setTimeout(() => {
+      if (!updateState.installShown) return;
+      const status = document.getElementById("appUpdateStatusText");
+      if (status) status.textContent = "إذا لم يظهر المثبّت، أعد الضغط على تثبيت التحديث أو انسخ الرابط.";
+      offerUpdateLink();
+    }, 6000);
+  }
   window.onNativeUpdateProgress = function (percent, statusText) {
+    if (updateState.installShown) return;
+    if (Number(percent) >= 100 && !completionTimer) {
+      completionTimer = setTimeout(() => {
+        if (!updateState.started || updateState.installShown) return;
+        window.onNativeUpdateError("اكتمل التنزيل ولم يؤكد أندرويد جاهزية الملف. أعد المحاولة أو انسخ الرابط.");
+        offerUpdateLink();
+      }, 10000);
+    } else if (Number(percent) < 100) {
+      clearTimeout(completionTimer);
+      completionTimer = 0;
+    }
+    updateState.started = true;
+    setDownloadButtonState(true);
     showProgressSection();
     updateProgressUI(
       Number(percent || 0),
@@ -47314,6 +47520,7 @@ html.low-end-device .update-success-shell{
   };
 
   window.onNativeUpdateReady = function () {
+    clearInstallWait();
     updateState.started = false;
     updateState.installShown = false;
     updateState.installUrl =
@@ -47324,6 +47531,7 @@ html.low-end-device .update-success-shell{
       true,
       '<i class="fas fa-check-circle"></i><span>اكتمل التنزيل</span>',
     );
+    watchNativeInstall();
     if (typeof window.Android?.startNativeApkUpdateChecked !== "function") window.setTimeout(() => {
       try {
         if (updateState.installShown && !updateState.started) triggerInstall();
@@ -47334,6 +47542,9 @@ html.low-end-device .update-success-shell{
   };
 
   window.onNativeUpdateInstallRequired = function (message) {
+    clearInstallWait();
+    // Preserve the permission explanation. Only offer a user-initiated fallback.
+    nativeFeedbackTimer = setTimeout(() => { if (updateState.installShown) offerUpdateLink(); }, 8000);
     updateState.started = false;
     updateState.installShown = false;
     updateState.installUrl =
@@ -47351,6 +47562,7 @@ html.low-end-device .update-success-shell{
   };
 
   window.onNativeUpdateError = function (message) {
+    clearInstallWait();
     console.error("native update error:", message);
     updateState.started = false;
     hideInstallSection();
@@ -47365,16 +47577,15 @@ html.low-end-device .update-success-shell{
   };
 
   function triggerInstall() {
-    if (
-      window.Android &&
-      typeof window.Android.installDownloadedApk === "function"
-    ) {
+    if (hasNativeUpdateBridge() || typeof window.Android?.installDownloadedApk === "function") {
       try {
-        window.Android.installDownloadedApk();
-        return;
+        watchNativeInstall();
+        if (typeof window.Android.assalInstallVerifiedUpdate === "function") window.Android.assalInstallVerifiedUpdate();
+        else window.Android.installDownloadedApk();
       } catch (err) {
-        console.error("triggerInstall native error:", err);
+        window.onNativeUpdateInstallRequired("تعذّر فتح المثبّت. اطلب ملف التحديث الرسمي من الإدارة وثبّته دون حذف التطبيق.");
       }
+      return;
     }
 
     const url =
@@ -47400,6 +47611,9 @@ html.low-end-device .update-success-shell{
   async function downloadUpdateApk() {
     if (updateState.started) return;
     updateState.started = true;
+    clearInstallWait();
+    // Best effort for existing customers. No login state or password is copied into the APK.
+    try { window.__ASSAL_DEVICE_IDENTITY_REGISTER__?.(); } catch (_) {}
     hideInstallSection();
     setDownloadButtonState(
       true,
@@ -47435,6 +47649,8 @@ html.low-end-device .update-success-shell{
         return;
       } catch (err) {
         console.error("downloadUpdateApk native bridge error:", err);
+        window.onNativeUpdateError("تعذّر بدء التنزيل من عسل. أعد المحاولة.");
+        return;
       }
     }
 
@@ -47513,7 +47729,7 @@ html.low-end-device .update-success-shell{
       <div class="force-update-topline"><span class="force-update-brand">ASSAL PRICE PRO</span><span class="force-update-badge"><i class="fas fa-sync-alt" aria-hidden="true"></i> تحديث التطبيق</span></div>
       <div class="force-update-hero" aria-hidden="true"><svg viewBox="0 0 320 120" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="assalUpdatePhone" x2="1" y2="1"><stop stop-color="#347c9b"/><stop offset="1" stop-color="#1b4964"/></linearGradient><linearGradient id="assalUpdateTile" x2="1" y2="1"><stop stop-color="#65e4c1"/><stop offset="1" stop-color="#168d92"/></linearGradient><pattern id="assalUpdateGrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#a1d5e8" stroke-opacity=".08"/></pattern></defs><rect width="320" height="120" fill="url(#assalUpdateGrid)"/><rect x="130" y="8" width="60" height="104" rx="12" fill="#0e3047" stroke="#92c8de" stroke-width="1.5"/><rect x="136" y="15" width="48" height="90" rx="7" fill="url(#assalUpdatePhone)"/><path d="M151 20H169" stroke="#8cb2c6" stroke-width="3" stroke-linecap="round"/><g fill="#94b9cd" opacity=".3"><rect x="143" y="32" width="34" height="7" rx="3"/><rect x="143" y="46" width="34" height="7" rx="3"/><rect x="143" y="60" width="34" height="7" rx="3"/></g><g class="force-update-circuit" fill="none" stroke="#71c7d5"><path d="M47 37H91L112 58H129M218 78H249L273 54"/><circle cx="47" cy="37" r="3" fill="#5de2c0"/><circle cx="273" cy="54" r="3" fill="#7acfed"/></g><g class="force-update-tile"><rect x="160" y="47" width="57" height="57" rx="13" fill="url(#assalUpdateTile)" stroke="#9cf6e0"/><path d="M188.5 60V82M178 72L188.5 82L199 72M176 89H201" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
       <div class="force-update-body"><h2 class="force-update-title">${title}</h2><p class="force-update-subtitle">${escapeUpdateText(remote.message, "يتوفر الآن إصدار جديد من تطبيق عسل")}</p>
-      <div class="force-update-versions"><div class="force-update-version-card"><span>الإصدار الحالي</span><strong>${currentName}</strong></div><span class="force-update-version-arrow" aria-hidden="true">←</span><div class="force-update-version-card active"><span>الإصدار الجديد</span><strong>${versionName}</strong></div></div>
+      <div class="force-update-versions"><div class="force-update-version-card"><span>الإصدار الحالي</span><strong class="${currentName.length>7?'assal-long-version':''}">${currentName}</strong></div><span class="force-update-version-arrow" aria-hidden="true">←</span><div class="force-update-version-card active"><span>الإصدار الجديد</span><strong>${versionName}</strong></div></div>
       <div class="force-update-official"><i class="fas fa-shield-alt" aria-hidden="true"></i> تحديث رسمي من مكتب عسل</div></div>
       <div class="force-update-footer" role="group" aria-label="تنزيل التحديث"><div class="force-update-actions"><button id="appUpdateDownloadBtn" class="force-update-btn primary" type="button"><span class="force-update-button-content"><i class="fas fa-download" aria-hidden="true"></i><span>تنزيل التحديث الآن</span></span><span id="appUpdateProgressWrap" class="force-update-progress-wrap" style="display:none"><span class="force-update-progress-track"><span id="appUpdateProgressFill" class="force-update-progress-fill"></span></span><span class="force-update-progress-head"><span class="force-update-loading-label">جاري التنزيل</span><span id="appUpdateProgressValue">0%</span></span></span></button><button id="appUpdateInstallBtn" class="force-update-btn success" type="button" style="display:none"><i class="fas fa-check-circle" aria-hidden="true"></i><span>تثبيت التحديث</span></button></div>
       <div id="appUpdateStatusText" class="force-update-status" role="status" aria-live="polite">يتم فتح شاشة التثبيت تلقائياً بعد التنزيل</div><div id="appUpdateInstallHint" class="force-update-hint" style="display:none">إذا لم تظهر شاشة التثبيت تلقائياً، اضغط تثبيت التحديث.</div></div><div class="force-update-signature">مكتب عسل لقطع غيار الهاتف المحمول</div>
@@ -47558,6 +47774,10 @@ html.low-end-device .update-success-shell{
 .force-update-shell[data-stage="downloading"] #appUpdateDownloadBtn{opacity:1!important}
 .force-update-shell[data-stage="downloading"] .force-update-button-content{visibility:hidden!important}
 .force-update-shell[data-stage="ready"] #appUpdateDownloadBtn{display:none!important}
+#assalUpdateAlternative{display:grid;gap:5px;margin-top:6px}
+#assalUpdateAlternative button,#assalUpdateAlternative input{width:100%;box-sizing:border-box;min-height:36px;margin:0;padding:5px 8px;border:1px solid #83d7da66;border-radius:10px;background:#123b55;color:#d0fff6;font:inherit;font-size:12px;line-height:1.6;cursor:pointer}
+#assalUpdateAlternative input{user-select:text!important;-webkit-user-select:text!important;cursor:text}
+#assalUpdateAlternative button:active{background:#18556a}
 .force-update-shell[data-stage="error"] #appUpdateProgressWrap{display:none!important}
 .force-update-shell[data-stage] .force-update-notes,.force-update-shell[data-stage] .force-update-versions{display:none!important}
 .force-update-status{display:none;margin-top:9px;color:#adc5d3;font-size:calc(10px * var(--ap-scale,1));line-height:1.8;text-align:center;overflow-wrap:anywhere}.force-update-shell[data-stage] .force-update-status:not(:empty){display:block}.force-update-shell[data-stage="ready"] .force-update-status{display:none!important}.force-update-hint{margin-top:9px;color:#a7bdce;font-size:calc(10px * var(--ap-scale,1));line-height:1.8}
@@ -47585,6 +47805,7 @@ html.low-end-device .update-success-shell{
 .force-update-shell .force-update-footer{padding:9px 14px 12px!important;background:#305568!important;border:0}
 .force-update-shell .force-update-btn.primary{background:linear-gradient(110deg,#13ad90,#1673a0)!important;border:0!important}.force-update-shell .force-update-btn{height:46px!important;min-height:46px!important;font:800 calc(14px * var(--ap-scale,1))/1.5 var(--ap-font, Cairo,Tajawal,sans-serif)!important;border-radius:10px!important}.force-update-button-content{direction:rtl;gap:8px}.force-update-button-content i{font-size:calc(17px * var(--ap-scale,1));flex:none}.force-update-btn.primary:not(:disabled)::after{content:'';position:absolute;top:0;bottom:0;width:24%;left:-35%;background:linear-gradient(90deg,transparent,#ffffff22,transparent);transform:skewX(-20deg);animation:assalUpdateShine 4s ease-in-out infinite;pointer-events:none}
 .force-update-status{display:block;color:#c6e0eb;font-size:calc(10px * var(--ap-scale,1))}.force-update-shell[data-stage="ready"] .force-update-status{display:block!important}.force-update-signature{flex:none;background:#193b50;color:#bdd9e7;padding:8px 10px;font-size:calc(10px * var(--ap-scale,1));border-top:1px solid #527d8e;text-align:center}
+.force-update-version-card strong.assal-long-version{font-size:clamp(10px,3.8vw,15px);letter-spacing:-.25px;line-height:2.1}
 .force-update-shell[data-stage] .force-update-versions{display:grid!important}.force-update-shell #appUpdateProgressFill{background:linear-gradient(90deg,#139c85,#43cea2)!important}
 @keyframes assalUpdateFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}@keyframes assalUpdatePulse{0%,100%{opacity:.45}50%{opacity:1}}@keyframes assalUpdateShine{0%,55%{left:-35%}85%,100%{left:115%}}@keyframes assalUpdateCardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(max-height:550px){.force-update-hero svg{height:78px}.force-update-body{padding-top:8px}.force-update-signature{padding:5px}}
@@ -47634,9 +47855,14 @@ html.low-end-device .update-success-shell{
         if (downloadBtn)
           downloadBtn.addEventListener("click", downloadUpdateApk);
         if (installBtn) installBtn.addEventListener("click", triggerInstall);
+        if (typeof window.Android?.resumeAssalUpdate === "function") {
+          try { window.Android.resumeAssalUpdate(remote.apkUrl, String(remote.versionCode), remote.versionName); }
+          catch (_) {} // A fresh download remains available.
+        }
       },
       willClose: () => {
         window.__ASSAL_FORCE_UPDATE_ACTIVE__ = false;
+        clearInstallWait();
         stopSimulatedProgress();
       },
     });
@@ -53539,6 +53765,7 @@ html body footer {
   function deviceId() {
     try {
       let id = localStorage.getItem("device_id");
+      if (!id && window.__ASSAL_ANDROID_CHECK_ACTIVE__ && window.__ASSAL_ANDROID_RESTORE_PENDING__) return window.__ASSAL_ANDROID_DEVICE_ID_V1__;
       if (!id) {
         id =
           "DEV-" +
@@ -55164,6 +55391,7 @@ html body footer {
     try {
       if (typeof window.getDeviceId === "function") return window.getDeviceId();
       let id = localStorage.getItem("device_id");
+      if (!id && window.__ASSAL_ANDROID_CHECK_ACTIVE__ && window.__ASSAL_ANDROID_RESTORE_PENDING__) return window.__ASSAL_ANDROID_DEVICE_ID_V1__;
       if (!id) {
         id =
           "DEV-" +
@@ -57956,6 +58184,7 @@ html.assal-offline-mode #assalOfflineBanner{
         localStorage.getItem("device_id") ||
         localStorage.getItem("assal_device_id") ||
         localStorage.getItem("deviceId");
+      if (!id && window.__ASSAL_ANDROID_CHECK_ACTIVE__ && window.__ASSAL_ANDROID_RESTORE_PENDING__) return window.__ASSAL_ANDROID_DEVICE_ID_V1__;
       if (!id) {
         id =
           "WEB-" +
@@ -64188,6 +64417,9 @@ window.__ASSAL_STARTUP_OPTIMIZATION__ = {
   function isAlwaysAllowedControl(target) {
     if (!target || !target.closest) return false;
 
+    // The price cache can be offline even while Android has already downloaded a valid APK.
+    if (target.closest("#customerProfileModal.show .customer-profile-input")) return true;
+    if (target.closest(".force-update-container #appUpdateInstallBtn, .force-update-container #appUpdateDownloadBtn, .force-update-container #assalUpdateAlternative, #assalRecoveryRetry, #assalProfileCheckRetry")) return true;
     // Navigation itself works offline. The original guard still applies to every action.
     if (target.closest("#assalMenuLaunch, #assalMenuClose, #assalSettingsItem, #assalOpenPrefs, #assalPreferencesOverlay")) return true;
 
@@ -64276,7 +64508,7 @@ window.__ASSAL_STARTUP_OPTIMIZATION__ = {
       if (!isOfflineMode()) return;
       var t = e.target;
       if (!t || !t.matches) return;
-      if (t.matches("#searchInput")) return;
+      if (t.matches("#searchInput, .force-update-container #assalUpdateAlternative input[readonly], #customerProfileModal.show .customer-profile-input")) return;
       if (
         t.closest &&
         t.closest(
@@ -70932,6 +71164,8 @@ html.modal-lock.assal-customer-profile-editable,body.modal-lock.assal-customer-p
  const LINKED_KEY='assal_android_device_linked_v1';
  const LOGOUT_KEY='assal_android_intentional_logout_v1';
  const VALID=/^(?:DEV-[A-Z0-9-]{7,24}|AND-[A-F0-9]{32})$/;
+ const signedOut=()=>localStorage.getItem(LOGOUT_KEY)==='1'||sessionStorage.getItem('forcedActivationReason')==='admin_password_upgrade';
+ const sameSession=(device,id)=>!signedOut()&&!admin()&&androidId()===device&&localCustomer()===id;
  const AND=/^AND-[A-F0-9]{32}$/;
  const androidId=()=>{const id=String(window.__ASSAL_ANDROID_DEVICE_ID_V1__||'');return AND.test(id)?id:''};
  function localCustomer(){try{return String(localStorage.getItem('device_id')||'')}catch(_){return ''}}
@@ -70956,23 +71190,24 @@ html.modal-lock.assal-customer-profile-editable,body.modal-lock.assal-customer-p
    const profile=snap.exists()?snap.val():null;
    if(!profile||!String(profile.name||'').trim()||!String(profile.phone||'').trim()||!String(profile.address||'').trim())return false;
    // Validate current identity again after the asynchronous profile read.
-   if(!activated()||admin()||localCustomer()!==customerId)return false;
+   if(!activated()||!sameSession(device,customerId))return false;
    await post('link',{androidId:device,customerId});
-   if(activated()&&localCustomer()===customerId)localStorage.setItem(LINKED_KEY,marker(device,customerId));
+   if(!activated()||!sameSession(device,customerId))return false;
+   localStorage.setItem(LINKED_KEY,marker(device,customerId));
    if(profile.blocked&&typeof window.applyCustomerBlockedState==='function')window.applyCustomerBlockedState(profile);
    return true;
  }
  let syncing=false;
  async function reconcile(){
    const device=androidId(),id=localCustomer();
-   if(!device||admin()||!activated()||!VALID.test(id)||syncing)return false;
+   if(!device||admin()||!activated()||!VALID.test(id)||syncing||signedOut()||window.__ASSAL_ANDROID_RESTORE_PENDING__)return false;
    if(localStorage.getItem(LINKED_KEY)===marker(device,id))return true;
    syncing=true;
    try{
      // Server binding, when present, always wins. Never reassign a device to a second account.
      const response=await post('lookup',{androidId:device});
-     if(!activated()||admin()||androidId()!==device)return false;
-     if(response.found){
+     if(!activated()||!sameSession(device,id))return false;
+     if(response.found===true){
        const canonical=String(response.customerId||'');
        if(!VALID.test(canonical))return false;
        if(canonical!==localCustomer()){
@@ -70986,27 +71221,34 @@ html.modal-lock.assal-customer-profile-editable,body.modal-lock.assal-customer-p
        if(response.blocked&&typeof window.showCustomerBlockedOverlay==='function')window.showCustomerBlockedOverlay({blocked:true});
        return true;
      }
-     return await link(device,id);
+     return response.found===false && await link(device,id);
    }catch(e){console.warn('ASSAL Android identity sync deferred:',e?.message||e);return false}
    finally{syncing=false}
  }
  let restoring=false;
  async function lookupAndRestore(){
-   const device=androidId();
-   if(!device||admin()||activated()||localStorage.getItem(LOGOUT_KEY)==='1'||restoring)return {skipped:true};
+   const device=androidId(), before=localCustomer(), active=activated();
+   if(!device||admin()||signedOut()||restoring)return {skipped:true};
    restoring=true;
    try{
      const response=await post('lookup',{androidId:device});
-     if(!response.found)return {found:false};
+     if(!sameSession(device,before)||activated()!==active)return {skipped:true};
+     if(response.found===false){
+       // Never replace an existing identity with a locally generated ID after a partial restore.
+       if(active && (!VALID.test(before) || localStorage.getItem('assal_profile_verified_v1') ||
+          (localStorage.getItem(LINKED_KEY)||'').startsWith(device+'|')))return {conflict:true};
+       return {found:false};
+     }
      const target=String(response.customerId||'');
-     if(!VALID.test(target)||activated())return {skipped:true};
+     if(response.found!==true||!VALID.test(target))return {unavailable:true};
      localStorage.setItem('device_id',target);
      localStorage.setItem('isActivated','true');
      localStorage.setItem(LINKED_KEY,marker(device,target));
      // Show the confirmed-account message before the canonical identity reload.
      try{updateVerificationOverlay('مرحباً بعودتك إلى عسل','لديك حساب سابق على هذا الجهاز',
        'جارٍ استرجاع حسابك وتفعيله وبياناتك، انتظر لحظات...',false)}catch(_){}
-     setTimeout(()=>location.reload(),300);
+     if(response.blocked && typeof window.showCustomerBlockedOverlay==='function')window.showCustomerBlockedOverlay({blocked:true});
+     setTimeout(()=>{if(activated()&&sameSession(device,target))location.reload()},300);
      return {restored:true,blocked:!!response.blocked};
    }catch(e){console.warn('ASSAL Android device lookup deferred:',e?.message||e);return {unavailable:true}}
    finally{restoring=false}
@@ -71057,12 +71299,17 @@ html.modal-lock.assal-customer-profile-editable,body.modal-lock.assal-customer-p
    const maintenanceActive=(typeof maintenanceLock!=='undefined'&&maintenanceLock
      &&typeof getMaintenanceBypass==='function'&&!getMaintenanceBypass());
    const forcedAdminLogin=sessionStorage.getItem('forcedActivationReason')==='admin_password_upgrade';
-   if(device&&!activated()&&!admin()&&!maintenanceActive&&!forcedAdminLogin
+   if(device&&(!activated()||window.__ASSAL_ANDROID_CHECK_ACTIVE__)&&!admin()&&!maintenanceActive&&!forcedAdminLogin
        &&localStorage.getItem(LOGOUT_KEY)!=='1'){
      window.__ASSAL_ANDROID_RESTORE_PENDING__=true;
      verificationOverlay();
      const status=await lookupAndRestore();
      if(status.restored)return;
+     if(status.conflict){
+       updateVerificationOverlay('تعذّر مطابقة الحساب','لم نجد ربطاً يطابق بياناتك المحفوظة',
+         'أعد المحاولة. إذا استمرت المشكلة تواصل مع مكتب عسل ولا تحذف التطبيق أو تمسح بياناته.',true);
+       return;
+     }
      if(status.unavailable){
        // Keep the identity unresolved and prevent incorrect new accounts while offline.
        updateVerificationOverlay('تعذّر التحقق من جهازك','يرجى التحقق من الإنترنت',
@@ -73455,6 +73702,15 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
           if(!source||source.disabled||source.getAttribute('aria-disabled')==='true'){sync();return}
           // Release the modal lock before dispatching the original click, staying in the user gesture.
           show(false,true);
+          // A menu dismissal preserves the conversation. A new destination saves its draft first.
+          if(document.querySelector(ASSAL_CHAT_SURFACES)){
+            if(id==='chat' && document.querySelector('.assal-msg.show') && !document.querySelector('#assalCommunityModal.show'))return;
+            if(document.querySelector('#assalCommunityModal.show'))window.closeAssalCommunitySpace?.();
+            if(id==='chat' && document.querySelector('.assal-msg.show'))return;
+            if(document.querySelector('#requestAdminModal.assal-msg.show'))window.closeRequestAdminModal?.();
+            if(document.querySelector('#requestTrackModal.assal-msg.show'))window.closeRequestTrackModal?.();
+            lock();
+          }
           source.click();
         });
         parent.append(button);
