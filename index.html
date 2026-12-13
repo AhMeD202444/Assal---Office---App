@@ -17565,12 +17565,20 @@ body.assal-ads-editing{overflow:hidden!important}
 </style>
 
  
+<script id="assal-header-inset">
+/* The app's Android WebView starts below the system status bar. */
+if (window.Android || /Android.*\bwv\b/i.test(navigator.userAgent || '')) {
+  document.documentElement.classList.add('asm-host-inset');
+}
+</script>
 <style id="assal-role-menu-style">
-body>.header.asm-ready{background:#090f1c!important;border-bottom:1px solid #ffffff16!important;box-shadow:none!important;padding:0!important;height:calc(55px + env(safe-area-inset-top,0px))!important}
+:root{--asm-top-inset:env(safe-area-inset-top,0px)}
+:root.asm-host-inset{--asm-top-inset:0px}
+body>.header.asm-ready{background:#090f1c!important;border-bottom:1px solid #ffffff16!important;box-shadow:none!important;padding:0!important;height:var(--geom-header-height)!important}
 .header.asm-ready>.header-buttons,.header.asm-ready>.header-title{display:none!important}
-:root{--geom-header-height:calc(55px + env(safe-area-inset-top,0px));--assal-header-height:var(--geom-header-height)}
+:root{--geom-header-height:calc(55px + var(--asm-top-inset));--assal-header-height:var(--geom-header-height)}
 #assalMenuBar,#assalMenuOverlay,#logo.asm-hero{--asm-mint:#5cf0d0;--asm-rule:#ffffff16;font:600 calc(15px * var(--ap-scale,1))/1.5 var(--ap-font, 'Assal Cairo',sans-serif);color:#f6fbff}
-#assalMenuBar{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:env(safe-area-inset-top,0px) 13px 0}
+#assalMenuBar{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:var(--asm-top-inset) 13px 0}
 #assalMenuOverlay{position:fixed;inset:0;z-index:24500;visibility:hidden;pointer-events:none;transition:visibility 0s linear .28s;overflow:hidden}
 #assalMenuOverlay.asm-open{visibility:visible;pointer-events:auto;transition-delay:0s}
 #assalMenuOverlay [hidden],#assalMenuBar [hidden]{display:none!important}
@@ -17612,7 +17620,7 @@ body>.header.asm-ready{background:#090f1c!important;border-bottom:1px solid #fff
 #assalMenuDrawer{position:absolute;top:0;right:0;bottom:0;width:min(80%,345px);z-index:2;display:flex;flex-direction:column;overflow:hidden;transform:translateX(104%);transition:transform .27s cubic-bezier(.19,.85,.28,1);background:#0e1929;border-radius:24px 0 0 24px;border-left:1px solid #94c9e029;box-shadow:-12px 0 42px #0004;touch-action:pan-y}
 #assalMenuOverlay.asm-open #assalMenuVeil{opacity:1}
 #assalMenuOverlay.asm-open #assalMenuDrawer{transform:none}
-.asm-profile{position:relative;display:flex;align-items:center;gap:12px;padding:calc(20px + env(safe-area-inset-top)) 19px 20px 15px;background:radial-gradient(ellipse at 100% 0%,#196062,#12354a 58%,#132537);border-bottom:1px solid #ffffff14;overflow:hidden;flex-shrink:0}
+.asm-profile{position:relative;display:flex;align-items:center;gap:12px;padding:calc(20px + var(--asm-top-inset)) 19px 20px 15px;background:radial-gradient(ellipse at 100% 0%,#196062,#12354a 58%,#132537);border-bottom:1px solid #ffffff14;overflow:hidden;flex-shrink:0}
 .asm-profile:before{content:'';position:absolute;width:220px;height:220px;border:1px solid #82f2e410;box-shadow:0 0 0 15px #84ffe909,0 0 0 31px #84ffe908,0 0 0 47px #84ffe906;border-radius:50%;left:-75px;top:-180px;pointer-events:none}
 .asm-profile .asm-monogram{width:48px;height:48px;border-radius:16px}
 .asm-identity{display:grid;text-align:right;gap:1px}
@@ -73656,7 +73664,7 @@ html.ap-less :is(.axe-card,.assal-voice-card,.swal2-popup,.asm-profile,#asp-sett
 #assalPreferencesOverlay button:focus-visible{outline:2px solid var(--ap-accent)!important;outline-offset:-2px}
 #assalPreferencesOverlay svg{display:block;width:21px;height:21px;flex:none}
 #assalPreferencesOverlay h1{padding:0;line-height:1.55;text-shadow:none;color:#fff;text-align:right}
-#assalPrefsStatus{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));right:50%;transform:translateX(50%);z-index:24601;font:700 13px/1.6 var(--ap-font);background:var(--ap-choice);color:var(--ap-text);padding:9px 17px;border:1px solid var(--ap-glow);border-radius:16px;white-space:nowrap;box-shadow:0 3px 18px #0005;pointer-events:none}
+#assalPrefsStatus{position:fixed;top:calc(var(--geom-header-height) + 9px);right:50%;transform:translateX(50%);z-index:24601;font:700 13px/1.6 var(--ap-font);background:var(--ap-choice);color:var(--ap-text);padding:9px 17px;border:1px solid var(--ap-glow);border-radius:16px;white-space:nowrap;box-shadow:0 3px 18px #0005;pointer-events:none}
 
 #assalPreferencesOverlay .asp-sHead{background:radial-gradient(ellipse at 100% 0%,var(--ap-glow),var(--ap-choice) 45%,var(--ap-shade) 96%)}
 #assalPreferencesOverlay .asp-sHead small{color:var(--ap-accent)}
