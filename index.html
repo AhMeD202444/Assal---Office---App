@@ -17579,8 +17579,11 @@ body>.header.asm-ready{background:#090f1c!important;border-bottom:1px solid #fff
 :root{--geom-header-height:calc(55px + var(--asm-top-inset));--assal-header-height:var(--geom-header-height)}
 #assalMenuBar,#assalMenuOverlay,#logo.asm-hero{--asm-mint:#5cf0d0;--asm-rule:#ffffff16;font:600 calc(15px * var(--ap-scale,1))/1.5 var(--ap-font, 'Assal Cairo',sans-serif);color:#f6fbff}
 #assalMenuBar{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:var(--asm-top-inset) 13px 0}
-#assalMenuOverlay{position:fixed;inset:0;z-index:24500;visibility:hidden;pointer-events:none;transition:visibility 0s linear .28s;overflow:hidden}
-#assalMenuOverlay.asm-open{visibility:visible;pointer-events:auto;transition-delay:0s}
+/* Keep the shell fixed. Only the drawer moves and only the scrim fades. */
+#assalMenuOverlay{position:fixed;inset:0;z-index:24500;display:none;overflow:hidden;overflow:clip;isolation:isolate}
+#assalMenuOverlay[aria-hidden="false"]{display:block}
+#assalMenuOverlay.asm-leaving #assalMenuDrawer{pointer-events:none}
+body.asm-menu-still,body.asm-menu-still>.container,body.asm-menu-still #newsTicker{animation-play-state:paused!important}
 #assalMenuOverlay [hidden],#assalMenuBar [hidden]{display:none!important}
 #assalMenuOverlay *,#assalMenuBar *,#logo.asm-hero *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:var(--ap-font, 'Assal Cairo',sans-serif)}
 #assalMenuOverlay button,#assalMenuBar button{font:inherit;color:inherit;background:transparent;border:none;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;gap:9px;overflow:hidden;box-shadow:none;touch-action:manipulation}
@@ -17591,7 +17594,6 @@ body>.header.asm-ready{background:#090f1c!important;border-bottom:1px solid #fff
 #assalMenuList .asm-item>.asm-arrow{width:16px;height:16px}
 #assalMenuOverlay #assalMenuClose svg{width:18px}
 #assalMenuVeil{touch-action:none}
-#assalMenuOverlay[aria-hidden="true"][data-assal-bg-frozen]{display:none!important}
 #assalMenuBar button,#assalMenuOverlay button{margin:0}
 #assalMenuOverlay .asm-item{line-height:1.5}
 #assalMenuOverlay .asm-identity,#assalMenuOverlay .asm-identity b,#assalMenuOverlay .asm-identity small{line-height:1.5}
@@ -17616,10 +17618,11 @@ body>.header.asm-ready{background:#090f1c!important;border-bottom:1px solid #fff
 #logo.asm-hero .asm-monogram{width:89px;height:89px;border-radius:29px;box-shadow:0 0 0 7px #0e3044,0 0 0 8px #489ba5,0 12px 32px #0ceec82b}
 #logo.asm-hero b{font-size:calc(24px * var(--ap-scale,1));font-weight:900;line-height:1.3}
 #logo.asm-hero small{font-size:calc(12px * var(--ap-scale,1));color:#c2d6e4;margin-top:-8px}
-#assalMenuVeil{position:absolute;inset:0;z-index:1;background:#030912a8;opacity:0;transition:opacity .23s;backdrop-filter:blur(2px)}
-#assalMenuDrawer{position:absolute;top:0;right:0;bottom:0;width:min(80%,345px);z-index:2;display:flex;flex-direction:column;overflow:hidden;transform:translateX(104%);transition:transform .27s cubic-bezier(.19,.85,.28,1);background:#0e1929;border-radius:24px 0 0 24px;border-left:1px solid #94c9e029;box-shadow:-12px 0 42px #0004;touch-action:pan-y}
+#assalMenuVeil{position:absolute;inset:0;z-index:1;opacity:0;will-change:opacity}
+@media(prefers-reduced-motion:reduce){#assalMenuOverlay #assalMenuVeil{transition:none!important}}
+#assalMenuDrawer{position:absolute;top:0;right:0;bottom:0;width:min(80%,345px);z-index:2;display:flex;flex-direction:column;overflow:hidden;transform:translate3d(100%,0,0);transition:transform .26s cubic-bezier(.30,.08,.22,1);will-change:transform;backface-visibility:hidden;contain:layout paint;background:#0e1929;border-radius:24px 0 0 24px;border-left:1px solid #94c9e029;touch-action:pan-y}
 #assalMenuOverlay.asm-open #assalMenuVeil{opacity:1}
-#assalMenuOverlay.asm-open #assalMenuDrawer{transform:none}
+#assalMenuOverlay.asm-open #assalMenuDrawer{transform:translate3d(0,0,0)}
 .asm-profile{position:relative;display:flex;align-items:center;gap:12px;padding:calc(20px + var(--asm-top-inset)) 19px 20px 15px;background:radial-gradient(ellipse at 100% 0%,#196062,#12354a 58%,#132537);border-bottom:1px solid #ffffff14;overflow:hidden;flex-shrink:0}
 .asm-profile:before{content:'';position:absolute;width:220px;height:220px;border:1px solid #82f2e410;box-shadow:0 0 0 15px #84ffe909,0 0 0 31px #84ffe908,0 0 0 47px #84ffe906;border-radius:50%;left:-75px;top:-180px;pointer-events:none}
 .asm-profile .asm-monogram{width:48px;height:48px;border-radius:16px}
@@ -66969,14 +66972,16 @@ html.low-end-device .header-buttons > .assal-static-header-btn{
 }
 
 /* Shared backdrop for the legacy #overlay modals: one blur layer only. */
-body.assal-premium-shared-active #overlay{
+body.assal-premium-shared-active #overlay,
+#assalMenuVeil{
   background:rgba(2,8,23,.58) !important;
   -webkit-backdrop-filter:blur(5px) !important;
   backdrop-filter:blur(5px) !important;
   transition:opacity .17s ease !important;
 }
 @media (max-width:480px){
-  body.assal-premium-shared-active #overlay{
+  body.assal-premium-shared-active #overlay,
+#assalMenuVeil{
     -webkit-backdrop-filter:blur(4px) !important;
     backdrop-filter:blur(4px) !important;
   }
@@ -67411,6 +67416,7 @@ body.assal-premium-shared-active #overlay{
   function afterTwoFrames(fn){
     requestAnimationFrame(() => requestAnimationFrame(fn));
   }
+  window.assalAfterModalFrames=afterTwoFrames;
 
   function makeEl(tag, cls, html){
     const el = document.createElement(tag);
@@ -73362,27 +73368,64 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
       if(!frame)frame=requestAnimationFrame(()=>{frame=0;sync()});
     }
     function lock(){if(typeof syncGlobalModalLock==='function')syncGlobalModalLock()}
-    function show(next){
+    let generation=0,releaseTimer=0,onExit=null;
+    function clearExit(){
+      clearTimeout(releaseTimer);
+      if(onExit)drawer.removeEventListener('transitionend',onExit);
+      onExit=null;
+    }
+    function show(next,handoff=false){
       if(next===opened)return;
-      if(next){
-        if(header.closest('[inert]'))return;
-        sync();
-        overlay.removeAttribute('inert');
-        list.scrollTop=0;
-        document.activeElement?.blur?.();
-      }
+      const reversing=overlay.classList.contains('asm-leaving');
+      if(next&&!reversing&&header.closest('[inert]'))return;
+      const token=++generation;
+      const instant=document.documentElement.classList.contains('ap-less') ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      clearExit();
       opened=next;
       launch.setAttribute('aria-expanded',String(next));
-      overlay.classList.toggle('asm-open',next);
-      if(!next){
+      if(next){
+        if(frame){cancelAnimationFrame(frame);frame=0}
+        // Resolve permissions and badges before revealing the first frame.
+        sync();
+        document.body.classList.add('asm-menu-still');
+        overlay.classList.remove('asm-leaving');
+        overlay.removeAttribute('inert');
+        overlay.setAttribute('aria-hidden','false');
+        if(!reversing)list.scrollTop=0;
+        document.activeElement?.blur?.();
+        lock();
+        closeBtn.focus({preventScroll:true});
+        const reveal=()=>{
+          if(opened && token===generation)overlay.classList.add('asm-open');
+        };
+        if(instant||reversing)reveal();
+        else window.assalAfterModalFrames(reveal);
+        return;
+      }
+      touch=null;
+      const visible=overlay.classList.contains('asm-open');
+      function finish(){
+        if(opened||token!==generation)return;
+        clearExit();
         if(overlay.contains(document.activeElement))document.activeElement.blur();
         overlay.setAttribute('inert','');
-        touch=null;
+        overlay.setAttribute('aria-hidden','true');
+        overlay.classList.remove('asm-leaving');
+        document.body.classList.remove('asm-menu-still');
+        lock();
+        if(!handoff&&!header.closest('[inert]'))launch.focus({preventScroll:true});
       }
-      overlay.setAttribute('aria-hidden',String(!next));
-      lock();
-      if(next)requestAnimationFrame(()=>{if(opened)closeBtn.focus({preventScroll:true})});
-      else if(!header.closest('[inert]'))launch.focus({preventScroll:true});
+      // Keep the global background lock until the drawer has left the screen.
+      // A selected action needs the original button available in this same gesture.
+      overlay.classList.remove('asm-open');
+      if(instant||handoff||!visible){finish();return}
+      overlay.classList.add('asm-leaving');
+      onExit=event=>{
+        if(event.target===drawer&&event.propertyName==='transform')finish();
+      };
+      drawer.addEventListener('transitionend',onExit);
+      releaseTimer=setTimeout(finish,340);
     }
     for(const [title,entries] of groups){
       const parent=title?document.createElement('section'):end;
@@ -73411,7 +73454,7 @@ try{const back=JSON.parse(sessionStorage.getItem('assalRepairReturnV1')||'null')
           const source=sourceFor(entry);
           if(!source||source.disabled||source.getAttribute('aria-disabled')==='true'){sync();return}
           // Release the modal lock before dispatching the original click, staying in the user gesture.
-          show(false);
+          show(false,true);
           source.click();
         });
         parent.append(button);
