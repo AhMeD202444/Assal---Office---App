@@ -47444,58 +47444,80 @@ html.low-end-device .update-success-shell{
     clearTimeout(nativeFeedbackTimer);
     clearTimeout(completionTimer);
     completionTimer = 0;
+    document.getElementById("assalReleaseDownloadFrame")?.remove();
     document.getElementById("assalUpdateAlternative")?.remove();
   }
-  // For WebViews already installed on phones. Only offer the exact HTTPS asset
-  // from the validated release. Never infer a verified APK from a byte count.
-  function offerUpdateLink() {
-    const url = updateState.remote?.apkUrl;
+  // Use only the exact public asset for this release. No clipboard or saved link.
+  window.onAssalBrowserUnavailable = function () {
+    const btn = document.getElementById("assalUpdateAlternative");
+    if (!btn) return;
+    btn.disabled = false;
+    const status = document.getElementById("appUpdateStatusText");
+    if (status) status.textContent = "تعذّر فتح المتصفح. تأكد من وجود متصفح مفعّل ثم أعد المحاولة.";
+  };
+  function offerUpdateLink(clearOpeningText = false) {
+    const remote = updateState.remote;
     const footer = document.querySelector(".force-update-container .force-update-footer");
-    if (!footer || !url || document.getElementById("assalUpdateAlternative")) return;
-    const tag = "v"+updateState.remote.versionName+"-build-"+updateState.remote.versionCode;
-    if (url !== "https://github.com/AhMeD202444/assal-price-updates/releases/download/"+tag+"/app-release.apk") return;
-    const panel = document.createElement("div");
-    panel.id = "assalUpdateAlternative";
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = "نسخ رابط التحديث للمتصفح";
-    btn.addEventListener("click", async () => {
+    if (!footer || !remote) return;
+    const tag = "v"+remote.versionName+"-build-"+remote.versionCode;
+    const url = "https://github.com/AhMeD202444/assal-price-updates/releases/download/"+tag+"/app-release.apk";
+    if (remote.apkUrl !== url) return;
+    const canOpenBrowser = typeof window.Android?.openAssalUpdateBrowser === "function";
+    if (clearOpeningText) {
       const status = document.getElementById("appUpdateStatusText");
-      let copied = false;
-      try { await navigator.clipboard.writeText(url); copied = true; } catch (_) {}
-      if (!panel.isConnected) return;
-      if (!copied) {
-        let field = panel.querySelector("input");
-        if (!field) {
-          field = document.createElement("input");
-          field.readOnly = true;
-          field.dir = "ltr";
-          field.value = url;
-          field.setAttribute("aria-label", "رابط التحديث الرسمي");
-          panel.appendChild(field);
-        }
-        field.focus({preventScroll:true});
-        field.select();
-        field.setSelectionRange(0,url.length);
-        try { copied = document.execCommand("copy"); } catch (_) {}
-        if (copied) field.remove();
-      }
-      if (status) status.textContent = copied
-        ? "نُسخ الرابط. الصقه في المتصفح ونزّل التحديث وثبّته دون حذف عسل."
-        : "اضغط مطولاً لنسخ الرابط وافتحه بالمتصفح. لا تحذف عسل.";
-    });
-    panel.appendChild(btn);
+      if (status) status.textContent = "";
+    }
+    if (document.getElementById("assalUpdateAlternative")) return;
     const hint = document.getElementById("appUpdateInstallHint");
     if (hint) hint.style.display = "none";
-    footer.appendChild(panel);
+    footer.insertAdjacentHTML("beforeend", `<button type="button" id="assalUpdateAlternative" dir="rtl">
+<span class="aub-globe"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4.15" ry="9.4"/><path d="M2.8 12h18.4M4.4 6.7Q12 9 19.6 6.7M4.4 17.3Q12 15 19.6 17.3"/></svg></span>
+<span class="aub-message"><span>إذا لم يبدأ التثبيت تلقائيًا</span><b>اضغط هنا لفتح المتصفح</b></span>
+<svg class="aub-outside" viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M14 4h6v6M20 4l-9.5 9.5M9 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
+</button>`);
+    const btn = document.getElementById("assalUpdateAlternative");
+    if (!canOpenBrowser) {
+      btn.querySelector(".aub-message b").textContent = "اضغط هنا لتنزيل الملف";
+      btn.querySelector(".aub-globe").innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>';
+      btn.querySelector(".aub-outside").innerHTML = '<path d="m15 6-6 6 6 6"/>';
+    }
+    btn.addEventListener("click", (event) => {
+      if (!event.isTrusted || btn.disabled || !btn.isConnected || updateState.remote?.apkUrl !== url) return;
+      btn.disabled = true;
+      setTimeout(() => { btn.disabled = false; }, 1500);
+      try {
+        if (canOpenBrowser) {
+          const cap = window.__ASSAL_STAFF_BRIDGE_CAPABILITY__ || "";
+          if (!window.Android.openAssalUpdateBrowser(cap, url)) window.onAssalBrowserUnavailable();
+          return;
+        }
+        // Older builds may open a store on external app handoff. Request only
+        // the official HTTPS attachment and keep the app in the top frame.
+        document.getElementById("assalReleaseDownloadFrame")?.remove();
+        const frame = document.createElement("iframe");
+        frame.id = "assalReleaseDownloadFrame";
+        frame.hidden = true;
+        frame.setAttribute("sandbox", "allow-downloads");
+        frame.referrerPolicy = "no-referrer";
+        frame.src = url;
+        const status = document.getElementById("appUpdateStatusText");
+        if (status) status.textContent = "وافق على التنزيل، ثم افتح ملف التحديث من «التنزيلات».";
+        footer.appendChild(frame);
+      } catch (_) {
+        if (canOpenBrowser) window.onAssalBrowserUnavailable();
+        else {
+          btn.disabled = false;
+          const status = document.getElementById("appUpdateStatusText");
+          if (status) status.textContent = "تعذّر طلب الملف. أعد المحاولة أو تواصل مع مكتب عسل.";
+        }
+      }
+    });
   }
   function watchNativeInstall() {
     clearTimeout(nativeFeedbackTimer);
     nativeFeedbackTimer = setTimeout(() => {
       if (!updateState.installShown) return;
-      const status = document.getElementById("appUpdateStatusText");
-      if (status) status.textContent = "إذا لم يظهر المثبّت، أعد الضغط على تثبيت التحديث أو انسخ الرابط.";
-      offerUpdateLink();
+      offerUpdateLink(true);
     }, 6000);
   }
   window.onNativeUpdateProgress = function (percent, statusText) {
@@ -47503,7 +47525,7 @@ html.low-end-device .update-success-shell{
     if (Number(percent) >= 100 && !completionTimer) {
       completionTimer = setTimeout(() => {
         if (!updateState.started || updateState.installShown) return;
-        window.onNativeUpdateError("اكتمل التنزيل ولم يؤكد أندرويد جاهزية الملف. أعد المحاولة أو انسخ الرابط.");
+        window.onNativeUpdateError("اكتمل التنزيل ولم يؤكد أندرويد جاهزية الملف. أعد المحاولة أو استخدم الزر أدناه.");
         offerUpdateLink();
       }, 10000);
     } else if (Number(percent) < 100) {
@@ -47583,7 +47605,7 @@ html.low-end-device .update-success-shell{
         if (typeof window.Android.assalInstallVerifiedUpdate === "function") window.Android.assalInstallVerifiedUpdate();
         else window.Android.installDownloadedApk();
       } catch (err) {
-        window.onNativeUpdateInstallRequired("تعذّر فتح المثبّت. اطلب ملف التحديث الرسمي من الإدارة وثبّته دون حذف التطبيق.");
+        window.onNativeUpdateInstallRequired("تعذّر فتح المثبّت. أعد المحاولة أو استخدم الخيار البديل عند ظهوره.");
       }
       return;
     }
@@ -47774,10 +47796,35 @@ html.low-end-device .update-success-shell{
 .force-update-shell[data-stage="downloading"] #appUpdateDownloadBtn{opacity:1!important}
 .force-update-shell[data-stage="downloading"] .force-update-button-content{visibility:hidden!important}
 .force-update-shell[data-stage="ready"] #appUpdateDownloadBtn{display:none!important}
-#assalUpdateAlternative{display:grid;gap:5px;margin-top:6px}
-#assalUpdateAlternative button,#assalUpdateAlternative input{width:100%;box-sizing:border-box;min-height:36px;margin:0;padding:5px 8px;border:1px solid #83d7da66;border-radius:10px;background:#123b55;color:#d0fff6;font:inherit;font-size:12px;line-height:1.6;cursor:pointer}
-#assalUpdateAlternative input{user-select:text!important;-webkit-user-select:text!important;cursor:text}
-#assalUpdateAlternative button:active{background:#18556a}
+#assalUpdateAlternative{display:flex;align-items:center;width:100%;text-align:right;font:600 15px/1.55 var(--ap-font,Cairo,sans-serif);cursor:pointer;touch-action:manipulation;height:auto;white-space:normal;margin:9px 0 0;border-radius:12px;border:1px solid #549b9f;padding:9px 12px 9px 14px;gap:12px;background:radial-gradient(ellipse 40% 115% at 100% 20%,#1b686966,transparent),linear-gradient(110deg,#102e45,#103c4d);box-shadow:inset 0 1px 0 #eaffff0f,0 3px 8px #061e3026;color:#79f6da;-webkit-tap-highlight-color:transparent;transition:background-color .15s ease}
+#assalUpdateAlternative .aub-globe{width:38px;height:38px;background:linear-gradient(135deg,#82f3d4,#26c7b9);color:#0e3c48;border:1px solid #98ffe576;box-shadow:0 2px 9px #081e2533;display:grid;place-items:center;border-radius:12px;flex:none}
+#assalUpdateAlternative .aub-message{display:grid;gap:1px;line-height:1.6;flex:1}
+.aub-message span{font-size:calc(12px * var(--ap-scale,1));font-weight:600;color:#d5e9f3}.aub-message b{font-size:calc(14px * var(--ap-scale,1));font-weight:850}.aub-outside{flex:none}
+#assalUpdateAlternative:active{background:#154c5b}#assalUpdateAlternative:focus-visible{outline-offset:1px}
+@media(max-width:350px){#assalUpdateAlternative{padding:8px 9px;gap:9px}.aub-message b{font-size:13px}.aub-message span{font-size:11px}#assalUpdateAlternative .aub-globe{width:34px;height:34px}}
+#assalUpdateAlternative:focus-visible{outline:2px solid #78fce0}.force-update-shell[data-stage] #appUpdateStatusText:empty{display:none!important}
+.swal2-popup.force-update-popup > .swal2-actions{display:none!important;margin:0!important}
+.force-update-shell{line-height:1.55}
+@media(max-height:615px){
+ .force-update-shell .force-update-hero svg{height:73px}
+ .force-update-shell .force-update-body{padding-top:7px}
+ .force-update-shell .force-update-subtitle{margin:3px 0 6px}
+ .force-update-shell .force-update-version-card{padding:3px}
+ .force-update-shell .force-update-versions{padding:6px;margin-bottom:5px}
+}
+@media(max-height:485px){
+ .force-update-shell .force-update-hero,.force-update-shell .force-update-signature{display:none}
+ .force-update-shell .force-update-body{padding-top:4px}
+ .force-update-shell .force-update-topline{padding-block:5px}
+}
+@media(max-height:390px){
+ .force-update-shell{overflow-y:auto}
+ .force-update-shell .force-update-body{min-height:55px}
+ .force-update-shell .force-update-official{display:none}
+ .force-update-shell .force-update-versions{margin-bottom:0;padding:3px}
+ .force-update-shell .force-update-version-card{gap:0;padding:1px}
+ .force-update-shell .force-update-body{padding-bottom:0}
+}
 .force-update-shell[data-stage="error"] #appUpdateProgressWrap{display:none!important}
 .force-update-shell[data-stage] .force-update-notes,.force-update-shell[data-stage] .force-update-versions{display:none!important}
 .force-update-status{display:none;margin-top:9px;color:#adc5d3;font-size:calc(10px * var(--ap-scale,1));line-height:1.8;text-align:center;overflow-wrap:anywhere}.force-update-shell[data-stage] .force-update-status:not(:empty){display:block}.force-update-shell[data-stage="ready"] .force-update-status{display:none!important}.force-update-hint{margin-top:9px;color:#a7bdce;font-size:calc(10px * var(--ap-scale,1));line-height:1.8}
@@ -64508,7 +64555,7 @@ window.__ASSAL_STARTUP_OPTIMIZATION__ = {
       if (!isOfflineMode()) return;
       var t = e.target;
       if (!t || !t.matches) return;
-      if (t.matches("#searchInput, .force-update-container #assalUpdateAlternative input[readonly], #customerProfileModal.show .customer-profile-input")) return;
+      if (t.matches("#searchInput, #customerProfileModal.show .customer-profile-input")) return;
       if (
         t.closest &&
         t.closest(
