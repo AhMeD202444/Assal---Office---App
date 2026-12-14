@@ -74168,20 +74168,18 @@ x:'m5 5 14 14M5 19 19 5'};
     lock();panel.focus({preventScroll:true});
   }
   function finish(saved){
-    if(overlay.hidden)return;
+    if(overlay.hidden||overlay.hasAttribute('data-asp-closing'))return;
     clearTest();if(overlay.contains(document.activeElement))document.activeElement.blur();
-    overlay.hidden=true;overlay.setAttribute('aria-hidden','true');
-    lock();
-    if(!saved){
-      window.assalHeaderToolsOpen?.();
-      requestAnimationFrame(()=>{
-        const btn=document.getElementById('assalSettingsItem');
-        if(btn?.getClientRects().length){btn.scrollIntoView({block:'nearest'});btn.focus({preventScroll:true})}
-      });
-    }else{
+    const reduced=document.documentElement.classList.contains('ap-less')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Keep the modal lock and backdrop until the exit motion completes. Never reopen the menu.
+    overlay.setAttribute('data-asp-closing','');
+    const done=()=>{
+      overlay.hidden=true;overlay.setAttribute('aria-hidden','true');
+      overlay.removeAttribute('data-asp-closing');lock();
       document.getElementById('assalMenuLaunch')?.focus({preventScroll:true});
-      toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toast.hidden=true},1900);
-    }
+      if(saved){toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toast.hidden=true},1900);}
+    };
+    if(reduced)done();else setTimeout(done,280);
   }
   for(const [name,rows] of Object.entries(prefs.choices)){
     rows.forEach(([title,value],i)=>{
@@ -74204,7 +74202,7 @@ x:'m5 5 14 14M5 19 19 5'};
   };
   by('reset').onclick=()=>{draft=prefs.defaults();preview();hint('اضغط حفظ لتثبيت الإعدادات الافتراضية')};
   entry.addEventListener('click',open);
-  by('dismiss').onclick=()=>finish(false);
+  by('dismiss').onclick=e=>{e.preventDefault();e.stopPropagation();finish(false)};
   overlay.onclick=e=>{if(e.target===overlay)finish(false)};
   overlay.addEventListener('keydown',e=>{
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(false)}
@@ -75407,6 +75405,58 @@ html:root:not(.ap-less):not(.low-end-device) body #requestTrackModal#requestTrac
 html:root:not(.ap-less):not(.low-end-device) body .swal2-container>.assal-compat-feed-popup.swal2-hide{animation:assalNativeSheetExit .24s ease-in both!important;}
 }
 }
+</style>
+
+<style id="assal-unified-window-metrics-v4">
+:root{--assal-sheet-side:12px;--assal-sheet-radius:28px;--assal-unified-header-height:66px;--assal-unified-close:36px;--assal-unified-icon:32px;--assal-unified-width:min(var(--assal-sheet-max,1050px),calc(100vw - 2 * var(--assal-sheet-side)));}
+/* Grid containers must have an explicit track, not an intrinsic auto-width column. */
+html:root body #assalAdsStudio#assalAdsStudio#assalAdsStudio#assalAdsStudio#assalAdsStudio,
+html:root body #assalBroadcastOverlay#assalBroadcastOverlay#assalBroadcastOverlay#assalBroadcastOverlay#assalBroadcastOverlay{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;justify-items:center!important;align-items:end!important;}
+html:root body #assalSpaceEntryModal#assalSpaceEntryModal#assalSpaceEntryModal#assalSpaceEntryModal#assalSpaceEntryModal > .assal-space-entry-shell,
+html:root body #assalPreferencesOverlay#assalPreferencesOverlay#assalPreferencesOverlay#assalPreferencesOverlay#assalPreferencesOverlay > #asp-settings,
+html:root body #assalOwnerAuthRecovery#assalOwnerAuthRecovery#assalOwnerAuthRecovery#assalOwnerAuthRecovery#assalOwnerAuthRecovery > .assal-owner-auth-shell,
+html:root body #assalOwnerSubscriptionManager#assalOwnerSubscriptionManager#assalOwnerSubscriptionManager#assalOwnerSubscriptionManager#assalOwnerSubscriptionManager > .assal-sub-manager-shell,
+html:root body #assalRepairOwnerManager#assalRepairOwnerManager#assalRepairOwnerManager#assalRepairOwnerManager#assalRepairOwnerManager > .rom-panel,
+html:root body #assalUpdateCheckOverlay#assalUpdateCheckOverlay#assalUpdateCheckOverlay#assalUpdateCheckOverlay#assalUpdateCheckOverlay > .auc-panel,
+html:root body #assalBroadcastOverlay#assalBroadcastOverlay#assalBroadcastOverlay#assalBroadcastOverlay#assalBroadcastOverlay > .ab-panel,
+html:root body #assalAdsStudio#assalAdsStudio#assalAdsStudio#assalAdsStudio#assalAdsStudio > .as-panel,
+html:root body #assalMarketOverlay#assalMarketOverlay#assalMarketOverlay#assalMarketOverlay#assalMarketOverlay > .mi-shell,
+html:root body #statsModal#statsModal#statsModal#statsModal#statsModal > .stats-shell,
+html:root body #availabilityAdminModal#availabilityAdminModal#availabilityAdminModal#availabilityAdminModal#availabilityAdminModal > .request-admin-shell,
+html:root body #availabilityTrackModal#availabilityTrackModal#availabilityTrackModal#availabilityTrackModal#availabilityTrackModal > .request-track-shell,
+html:root body #cartModal#cartModal#cartModal#cartModal#cartModal > .request-track-shell,
+html:root body #invoiceAdminModal#invoiceAdminModal#invoiceAdminModal#invoiceAdminModal#invoiceAdminModal > .request-admin-shell,
+html:root body #customersAdminModal#customersAdminModal#customersAdminModal#customersAdminModal#customersAdminModal > .customers-admin-shell,
+html:root body #assalAccountDetailsOverlay#assalAccountDetailsOverlay#assalAccountDetailsOverlay#assalAccountDetailsOverlay#assalAccountDetailsOverlay > .assal-account-details-dialog,
+html:root body #assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal > .assal-preview-shell,
+html:root body #customerProfileModal#customerProfileModal#customerProfileModal#customerProfileModal#customerProfileModal > .customer-profile-shell,
+html:root body #assalCustomerSubscriptionModal#assalCustomerSubscriptionModal#assalCustomerSubscriptionModal#assalCustomerSubscriptionModal#assalCustomerSubscriptionModal > .assal-customer-sub-shell,
+html:root body #assalCommunityAdminToolsFixedOverlay#assalCommunityAdminToolsFixedOverlay#assalCommunityAdminToolsFixedOverlay#assalCommunityAdminToolsFixedOverlay#assalCommunityAdminToolsFixedOverlay > .assal-community-admin-tools-card,
+html:root body #assalCommunityFullImage#assalCommunityFullImage#assalCommunityFullImage#assalCommunityFullImage#assalCommunityFullImage > .assal-community-image-dialog,
+html:root body #adModal#adModal#adModal#adModal#adModal > .ad-shell,
+html:root body #requestModal#requestModal#requestModal#requestModal#requestModal > .request-shell,
+html:root body #requestAdminModal#requestAdminModal#requestAdminModal#requestAdminModal#requestAdminModal > .request-admin-shell,
+html:root body #requestTrackModal#requestTrackModal#requestTrackModal#requestTrackModal#requestTrackModal > .request-track-shell,
+html:root body #assalVoiceOverlay#assalVoiceOverlay#assalVoiceOverlay#assalVoiceOverlay#assalVoiceOverlay > .assal-voice-card,
+html:root body #activation-overlay#activation-overlay#activation-overlay#activation-overlay#activation-overlay > .activation-dialog,
+html:root body #maintenance-overlay#maintenance-overlay#maintenance-overlay#maintenance-overlay#maintenance-overlay > .activation-dialog,
+html:root body #assalOwnerSubscriptionManager#assalOwnerSubscriptionManager#assalOwnerSubscriptionManager#assalOwnerSubscriptionManager#assalOwnerSubscriptionManager .assal-sub-manager-shell.is-card-view,
+html:root body #assalRepairWorkspace#assalRepairWorkspace#assalRepairWorkspace#assalRepairWorkspace#assalRepairWorkspace > .rs-shell,
+html:root body #assalCommunityModal#assalCommunityModal#assalCommunityModal#assalCommunityModal#assalCommunityModal > .assal-community-shell,
+html:root body #requestAdminModal#requestAdminModal#requestAdminModal#requestAdminModal#requestAdminModal > .am-app,
+html:root body #requestTrackModal#requestTrackModal#requestTrackModal#requestTrackModal#requestTrackModal > .am-app{box-sizing:border-box!important;width:var(--assal-unified-width)!important;max-width:100%!important;min-width:0!important;flex-shrink:0!important;}
+html:root body :is(#assal-unified-header#assal-unified-header#assal-unified-header#assal-unified-header,.asp-sHead,.rs-head,.ab-head,.as-header,.rom-head,.auc-head,.assal-community-image-head,.customer-profile-top,.assal-premium-top,.assal-premium-activation-top,.customers-admin-top,.assal-account-details-header,.assal-sub-manager-top,.mi-head,.ac-head,.av2-head,.assal-owner-auth-top,.assal-community-top,.assal-compat-feed-head,.assal-preview-header,.assal-community-admin-tools-head,.assal-space-entry-head,.request-track-top,.request-admin-top,.ad-topbar){box-sizing:border-box!important;height:var(--assal-unified-header-height)!important;min-height:var(--assal-unified-header-height)!important;max-height:var(--assal-unified-header-height)!important;flex:0 0 var(--assal-unified-header-height)!important;padding:7px 10px!important;gap:7px!important;align-items:center!important;}
+html:root body :is(#assal-unified-header#assal-unified-header#assal-unified-header#assal-unified-header,.asp-sHead,.rs-head,.ab-head,.as-header,.rom-head,.auc-head,.assal-community-image-head,.customer-profile-top,.assal-premium-top,.assal-premium-activation-top,.customers-admin-top,.assal-account-details-header,.assal-sub-manager-top,.mi-head,.ac-head,.av2-head,.assal-owner-auth-top,.assal-community-top,.assal-compat-feed-head,.assal-preview-header,.assal-community-admin-tools-head,.assal-space-entry-head,.request-track-top,.request-admin-top,.ad-topbar) :is(.rs-close,#asp-dismiss,.close-modal-btn,.customers-admin-close,.assal-account-details-close,.assal-sub-manager-close,.mi-x,.ac-x,.av2-x,.ab-close,.as-close,.rom-close,.auc-close,.assal-owner-auth-close,.assal-space-close,.assal-community-view-close,.assal-community-admin-tools-x,.assal-compat-feed-close,.assal-preview-close,.am-red-close,.am-mobile-close,.assal-community-close,.request-track-close,.request-admin-close){box-sizing:border-box!important;flex:0 0 var(--assal-unified-close)!important;width:var(--assal-unified-close)!important;height:var(--assal-unified-close)!important;min-width:var(--assal-unified-close)!important;min-height:var(--assal-unified-close)!important;max-width:var(--assal-unified-close)!important;max-height:var(--assal-unified-close)!important;padding:0!important;border-radius:50%!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;}
+html:root body :is(#assal-unified-header#assal-unified-header#assal-unified-header#assal-unified-header,.asp-sHead,.rs-head,.ab-head,.as-header,.rom-head,.auc-head,.assal-community-image-head,.customer-profile-top,.assal-premium-top,.assal-premium-activation-top,.customers-admin-top,.assal-account-details-header,.assal-sub-manager-top,.mi-head,.ac-head,.av2-head,.assal-owner-auth-top,.assal-community-top,.assal-compat-feed-head,.assal-preview-header,.assal-community-admin-tools-head,.assal-space-entry-head,.request-track-top,.request-admin-top,.ad-topbar) :is(.rs-close,#asp-dismiss,.close-modal-btn,.customers-admin-close,.assal-account-details-close,.assal-sub-manager-close,.mi-x,.ac-x,.av2-x,.ab-close,.as-close,.rom-close,.auc-close,.assal-owner-auth-close,.assal-space-close,.assal-community-view-close,.assal-community-admin-tools-x,.assal-compat-feed-close,.assal-preview-close,.am-red-close,.am-mobile-close,.assal-community-close,.request-track-close,.request-admin-close) svg{width:18px!important;height:18px!important;pointer-events:none;}
+html:root body :is(#assal-unified-header#assal-unified-header#assal-unified-header#assal-unified-header,.asp-sHead,.rs-head,.ab-head,.as-header,.rom-head,.auc-head,.assal-community-image-head,.customer-profile-top,.assal-premium-top,.assal-premium-activation-top,.customers-admin-top,.assal-account-details-header,.assal-sub-manager-top,.mi-head,.ac-head,.av2-head,.assal-owner-auth-top,.assal-community-top,.assal-compat-feed-head,.assal-preview-header,.assal-community-admin-tools-head,.assal-space-entry-head,.request-track-top,.request-admin-top,.ad-topbar) :is(h1,h2,.assal-premium-title){font-size:calc(17px * var(--ap-scale,1))!important;line-height:1.35!important;margin:0!important;text-align:right!important;}
+html:root body :is(#assal-unified-header#assal-unified-header#assal-unified-header#assal-unified-header,.asp-sHead,.rs-head,.ab-head,.as-header,.rom-head,.auc-head,.assal-community-image-head,.customer-profile-top,.assal-premium-top,.assal-premium-activation-top,.customers-admin-top,.assal-account-details-header,.assal-sub-manager-top,.mi-head,.ac-head,.av2-head,.assal-owner-auth-top,.assal-community-top,.assal-compat-feed-head,.assal-preview-header,.assal-community-admin-tools-head,.assal-space-entry-head,.request-track-top,.request-admin-top,.ad-topbar) :is(small,.assal-premium-kicker){line-height:1.3!important;font-size:calc(10px * var(--ap-scale,1))!important;}
+html:root body :is(#assal-unified-header#assal-unified-header#assal-unified-header#assal-unified-header,.asp-sHead,.rs-head,.ab-head,.as-header,.rom-head,.auc-head,.assal-community-image-head,.customer-profile-top,.assal-premium-top,.assal-premium-activation-top,.customers-admin-top,.assal-account-details-header,.assal-sub-manager-top,.mi-head,.ac-head,.av2-head,.assal-owner-auth-top,.assal-community-top,.assal-compat-feed-head,.assal-preview-header,.assal-community-admin-tools-head,.assal-space-entry-head,.request-track-top,.request-admin-top,.ad-topbar) :is(.asp-symbol,.rs-icon,.ab-head > i,.as-logo,.rom-symbol,.auc-icon,.assal-premium-icon,.customers-admin-icon,.assal-account-details-icon,.assal-sub-manager-icon,.mi-symbol,.ac-icon,.av2-icon,.assal-owner-auth-icon,.assal-community-icon,.assal-preview-icon,.assal-space-entry-icon){box-sizing:border-box!important;width:var(--assal-unified-icon)!important;height:var(--assal-unified-icon)!important;min-width:var(--assal-unified-icon)!important;min-height:var(--assal-unified-icon)!important;max-width:var(--assal-unified-icon)!important;max-height:var(--assal-unified-icon)!important;flex:0 0 var(--assal-unified-icon)!important;}
+/* Legacy direct-positioned sheets share width without changing their centering transform. */
+html:root body :is(#offersModal,#newItemsModal,#contactModal){width:var(--assal-unified-width)!important;max-width:var(--assal-unified-width)!important;}
+/* Settings exit is explicit, rather than relying on discrete display transitions in WebView. */
+html:root body #assalPreferencesOverlay#assalPreferencesOverlay#assalPreferencesOverlay#assalPreferencesOverlay{transition:none!important;}
+html:root body #assalPreferencesOverlay#assalPreferencesOverlay#assalPreferencesOverlay#assalPreferencesOverlay[data-asp-closing]{pointer-events:auto!important;}
+html:root body #assalPreferencesOverlay#assalPreferencesOverlay#assalPreferencesOverlay#assalPreferencesOverlay[data-asp-closing]>#asp-settings{translate:0 calc(100% + var(--assal-sheet-keyboard,56px) + 32px)!important;transition:translate .28s cubic-bezier(.42,0,.7,.35)!important;pointer-events:none!important;}
 </style>
 </body>
 </html>
