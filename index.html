@@ -74665,8 +74665,65 @@ function motion(svg){
 function clearEffects(){for(const a of playing)a.cancel();playing.clear()}
 D.addEventListener('visibilitychange',()=>{if(D.hidden)clearEffects()});
 const drawings=new Map();
+
+/* ASSAL • Scene stage: original SVGs below the header, original controls untouched. */
+const sceneCaptions={
+ repair:'عناية بكل التفاصيل',settings:'تجربة على ذوقك',shop:'الجودة تبدأ من هنا',menu:'',exit:'إلى لقاء قريب',power:'نلقاك على خير',
+ offers:'فرص تستحق اهتمامك',contact:'أقرب إليك دائماً',new:'الجديد بين يديك',lock:'بداية آمنة',access:'خصوصيتك أولاً',verify:'خطوة نحو الأمان',
+ profile:'هويتك تميزك',waiting:'لحظات ونكون معك',blocked:'تنظيم يحفظ الحقوق',offline:'معك في كل الظروف',maintenance:'نعمل لأجلك',
+ voice:'صوتك يوصل أسرع',micError:'جرّب مرة أخرى',alert:'ابقَ على اطلاع',charge:'طاقة تدوم',compat:'تفاصيل تصنع الفرق',ad:'رسالة تستحق أن تُرى',
+ cloud:'نتطور لأجلك',sync:'كل جديد بين يديك',users:'علاقات نصنعها بثقة',person:'هويتك بأمان',admin:'إدارة بثقة',login:'أهلاً بعودتك',join:'معاً نرتقي',
+ promote:'خطوة نحو الأفضل',create:'بداية جديدة',audit:'وضوح في كل خطوة',pair:'اتصال بأمان',oldpass:'أمانك أولويتنا',revoke:'تحكم بكل صلاحية',ban:'حماية المجتمع',unban:'فرصة لبداية جديدة',
+ stats:'الأرقام تحكي الإنجاز',market:'رؤية أوضح للسوق',studio:'لمسة تصنع الفرق',gallery:'إبداع يستحق الظهور',broadcast:'رسالتك تصل',stop:'تحكم في كل لحظة',upgrade:'نتطور لأجلك',owner:'إدارة برؤية واضحة',
+ subscription:'مزايا تليق بك',members:'إدارة باحتراف',filter:'تصل لما تبحث عنه',issue:'بداية تستحقها',renew:'استمرار بثقة',cancelSub:'خياراتك بين يديك',recovery:'حسابك بأمان',
+ stock:'توافر بكل وضوح',inquiries:'إجابة بكل دقة',order:'دقة في كل معاملة',tracking:'تابع كل خطوة',invoice:'دقة في كل معاملة',preview:'وضوح في التفاصيل',cancelBill:'قرارك بكل وضوح',archive:'كل شيء في مكانه',restore:'استعد ما يهمك',
+ chat:'دائماً بالقرب منك',inbox:'تواصل بلا تعقيد',about:'خصوصيتك تهمنا',messenger:'دائماً على تواصل',directory:'تواصل بسهولة',community:'دائماً على تواصل',communityTools:'مجتمع يرتقي بالجميع',post:'شارك ما يستحق',edit:'لمسة من الدقة',delMsg:'تحكم في محتواك',mute:'مساحة أكثر هدوءاً',speak:'صوتك مسموع',
+ picture:'شاهد التفاصيل بوضوح',publicPhoto:'لحظات تستحق المشاركة',chatStats:'تواصل يصنع الأثر',delete:'تأكد قبل المتابعة',error:'نحاول من جديد',notice:'انتباهك يصنع الفرق',done:'تمت بكل نجاح',filterPart:'القطعة المناسبة بسهولة',office:'إدارة على طريقتك',registerOffice:'بداية مميزة',record:'نوثق كل التفاصيل',cancelRequest:'خياراتك محفوظة',plan:'تجربة بمزايا أكثر',photoChoice:'اختر ما يناسبك',bill:'دقة في كل معاملة',cell:'طاقة بثقة',lens:'وضوح بأدق التفاصيل',screen:'جودة تراها',search:'تصل لما تريد'
+};
+const sceneHeaders='.asp-sHead,.rs-head,.ab-head,.as-header,.rom-head,.auc-head,.am-side-head,.am-overlay-head,.assal-community-image-head,.as-sheet-header,.customer-profile-top,.assal-premium-top,.assal-premium-activation-top,.customers-admin-top,.assal-account-details-header,.assal-sub-manager-top,.mi-head,.ac-head,.av2-head,.assal-owner-auth-top,.assal-community-top,.assal-compat-feed-head,.assal-preview-header,.assal-community-admin-tools-head,.assal-space-entry-head,.request-track-top,.request-admin-top,.assal-logout-confirm-head,.ad-topbar';
+const stageByHeader=new WeakMap();
+function stageTarget(host,kind,layout){
+ if(host.closest('#assalMenuDrawer,#assalMenuOverlay')||layout==='menu')return null;
+ // Settings artwork previously occupied the sample card. Keep its live sample intact.
+ const sample=host.matches('.asp-sample');
+ const header=sample?one('#asp-settings .asp-sHead'):host.closest(sceneHeaders);
+ if(!header||layout==='thread'||layout==='dock')return {target:host,layout};
+ let stage=stageByHeader.get(header);
+ if(!stage){
+  stage=D.createElement('div');stage.className='as-scene-stage';
+  stage.setAttribute('aria-hidden','true');
+  stageByHeader.set(header,stage);
+ }
+ // Preserve grid rows of photo/preview windows and scrolling chat lists.
+ const compact=header.matches('.am-side-head,.am-overlay-head,.assal-community-top,.assal-community-image-head,.assal-preview-header,.as-sheet-header,.request-track-top,.request-admin-top,.assal-logout-confirm-head');
+ stage.classList.toggle('as-scene-compact',compact);
+ if(sample){
+  const body=one('#asp-settings .asp-sBody');if(!body)return {target:host,layout};
+  if(stage.parentNode!==body)body.prepend(stage);
+ }else if(header.matches('.assal-preview-header')){
+  const body=header.nextElementSibling;if(!body)return {target:host,layout};
+  if(stage.parentNode!==body)body.prepend(stage);
+ }else{
+  if(stage.parentNode!==header.parentNode||header.nextElementSibling!==stage)header.after(stage);
+ }
+ // Header retains its original icon; scene styling is never applied to it.
+ return {target:stage,layout:'stage'};
+}
+function sceneCaption(host,kind){
+ let label=host.querySelector(':scope > .as-scene-caption');
+ if(!label){label=D.createElement('span');label.className='as-scene-caption';host.append(label)}
+ const value=sceneCaptions[kind]||'بكل اهتمام';
+ if(label.textContent!==value)label.textContent=value;
+}
+
 function paint(host,kind,layout='icon',size='m'){
  if(!host||!kind)return;
+ const route=stageTarget(host,kind,layout);if(!route)return;
+ host=route.target;layout=route.layout;
+ if(layout==='stage')size='hero';
+ // Already centered, non-interactive artwork uses a caption in its own visual host.
+ const captioned=layout==='icon'&&!host.matches('button,input,.assal-voice-orb,.update-ring-inner,.assal-flow-orbit-core,.swal2-icon')&&!host.closest('.update-ring,.assal-voice-orb-wrap');
+
  let state=hosts.get(host);
  if(!state||state.node.parentNode!==host){
   const node=D.createElement('span');node.className='as-vignette';node.setAttribute('aria-hidden','true');
@@ -74690,12 +74747,13 @@ function paint(host,kind,layout='icon',size='m'){
   host.setAttribute('data-as-slot',layout);
   node.setAttribute('data-sz',size);
   if(layout==='icon')host.setAttribute('data-as-fit',size);
+  if(layout==='stage'||captioned||layout==='title'||layout==='stack'){host.classList.toggle('as-scene-centered-icon',captioned);if(layout==='title'){host.append(node);node.dataset.sz='l';}sceneCaption(host,kind);if(layout==='stack')node.after(host.querySelector(':scope > .as-scene-caption'));}
  }else if(!first)return;
  if(kind==='settings')adjustDials();
  if(!host.closest('[hidden]'))motion(one('svg',shadow));
 }
 function adjustDials(){
- const sh=one('#asp-settings .asp-sample>.as-vignette')?.shadowRoot;
+ const sh=one('#asp-settings .as-scene-stage>.as-vignette')?.shadowRoot;
  if(!sh)return;
  const selected=key=>Math.max(0,Array.from(id('asp-'+key).children).findIndex(b=>b.getAttribute('aria-pressed')==='true'));
  const instant=quiet()||id('asp-reduce')?.getAttribute('aria-checked')==='true';
@@ -74720,7 +74778,6 @@ const registry={
  assalPreferencesOverlay:['.asp-sample','settings','sample','xl'],
  assalLogoutConfirmOverlay:['.assal-logout-confirm-icon','exit','icon','xl'],
  assalExitConfirmOverlay:['.axe-icon','power'],
- assalMenuOverlay:['.asm-profile','menu','menu','s'],
  newItemsModal:['.assal-premium-icon','new','icon','l'],
  offersModal:['.assal-premium-icon','offers','icon','l'],
  contactModal:['.assal-premium-icon','contact','icon','l'],
@@ -74789,7 +74846,7 @@ function privateChat(r){
  if(!r.matches('.assal-msg')){paint(one('.request-admin-icon,.request-track-icon',r),'chat','icon','s');return}
  const staff=r.id==='requestAdminModal';
  paint(one('.am-brand',r),staff?'inbox':'chat','icon','s');
- if(one('.am-app.has-chat',r))paint(one('.am-person',r),'chat','thread','xs');
+ // The active conversation uses its native participant avatar; no added scene in its header.
  paint(one('[data-am="imageView"]:not([hidden]) .am-overlay-symbol',r),'picture','icon','s');
  paint(one('[data-am="directory"]:not([hidden]) .am-overlay-symbol',r),'directory','icon','s');
  const modal=one('[data-am="dialog"]:not([hidden]) .am-dialog',r);
@@ -74917,4 +74974,259 @@ html:root body :is(#assal-header-specificity,.asp-sHead :is(.rs-close,#asp-dismi
 @media (max-height:480px) and (orientation:landscape) {
  html:root body :is(#assal-header-specificity,.asp-sHead,.rs-head,.ab-head,.as-header,.rom-head,.auc-head,.am-side-head,.am-overlay-head,.assal-community-image-head,.as-sheet-header,.customer-profile-top,.assal-premium-top,.assal-premium-activation-top,.customers-admin-top,.assal-account-details-header,.assal-sub-manager-top,.mi-head,.ac-head,.av2-head,.assal-owner-auth-top,.assal-community-top,.assal-compat-feed-head,.assal-preview-header,.assal-community-admin-tools-head,.assal-space-entry-head) {min-height:58px!important;padding-block:4px!important;}
 }
+</style>
+
+<style id="assal-scene-body-refined-v2">
+/* Scene is a non-interactive part of the window body, not a header control. */
+html body .as-scene-stage{display:flex!important;flex:0 0 auto!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;padding:8px 8px 10px!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;direction:rtl;pointer-events:none;user-select:none;--as-hero-w:clamp(132px,43vw,172px);--as-hero-h:calc(var(--as-hero-w) * .812)}
+html body .as-scene-stage>.as-vignette[data-sz=hero]{display:block!important;width:var(--as-hero-w)!important;height:var(--as-hero-h)!important;max-width:100%!important;flex:none!important;margin:0!important;transform:none!important}
+html body .as-scene-caption{display:block!important;color:#8fdfd6!important;font-family:var(--ap-font,'Cairo',sans-serif)!important;font-size:calc(12px * var(--ap-scale,1))!important;font-weight:600!important;line-height:1.55!important;letter-spacing:0!important;text-align:center!important;white-space:normal!important;direction:rtl!important;margin:1px 0 0!important;padding:0 3px!important;min-width:0!important;max-width:100%!important;background:none!important;border:0!important;box-shadow:none!important;pointer-events:none}
+html body .as-scene-stage.as-scene-compact{--as-hero-w:clamp(82px,28vw,115px);padding-block:4px 6px!important;gap:0!important}
+/* Keep photo viewers usable and avoid squeezing the messaging composer. */
+html body .am-app.has-chat .am-side-head+.as-scene-stage{display:none!important}
+html body .assal-community-image-head+.as-scene-stage,html body .am-overlay-head+.as-scene-stage{--as-hero-w:76px}
+html body .assal-community-image-dialog:has(>.as-scene-stage){grid-template-rows:auto auto minmax(0,1fr) auto auto}
+html body .assal-preview-header+* >.as-scene-stage{--as-hero-w:100px}
+/* Preserve original live product preview without reserving a vacant illustration column. */
+html body #assalPreferencesOverlay #asp-settings .asp-sample{padding:9px 13px!important;min-height:65px!important}
+html body #assalPreferencesOverlay #asp-settings .asp-sBody>.as-scene-stage{padding-top:0!important}
+/* Native icons remain in the header. Other already-centered scenes receive a caption. */
+html:root body :is(#as-zone,#as-marker,.as-scene-centered-icon)[data-as-slot=icon][data-as-fit].as-scene-centered-icon{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:fit-content!important;max-width:100%!important;height:auto!important;min-height:0!important;gap:2px!important;margin-inline:auto!important;overflow:visible!important}
+html:root body .as-scene-centered-icon[data-as-slot=icon][data-as-fit]>.as-scene-caption{display:block!important;font-size:calc(11px * var(--ap-scale,1))!important}
+html body [data-as-slot=title]>.as-vignette{display:block!important;margin:6px auto 0!important}
+html body [data-as-slot=title]>.as-scene-caption{margin-bottom:4px!important}
+/* Drawer profile: no artwork; original monogram and close remain in their native layout. */
+html body :is(#assalMenuOverlay,#assalMenuDrawer) .as-vignette{display:none!important}
+html body #assalMenuDrawer .asm-profile #assalMenuClose{margin-inline-start:auto!important}
+@media(max-height:640px){html body .as-scene-stage{--as-hero-w:112px;padding-block:3px 5px!important}html body .as-scene-stage.as-scene-compact{--as-hero-w:76px}}
+@media(max-height:480px) and (orientation:landscape){html body .as-scene-stage{--as-hero-w:72px;padding-block:2px!important}html body .as-scene-stage.as-scene-compact{--as-hero-w:54px}html body .as-scene-caption{font-size:10px!important}}
+</style>
+
+<style id="assal-window-header-right-icon-v3">
+/* Only modal title groups: RTL icon | title, retaining original buttons and body scenes. */
+html:root body :is(#assal-header-specificity,.assal-premium-top > .assal-premium-brand,.assal-premium-activation-top > .assal-premium-brand,.customers-admin-top > .customers-admin-title,.assal-account-details-header > .assal-account-details-headline,.assal-sub-manager-top > .assal-sub-manager-brand,.mi-head > .mi-brand,.ac-head > .ac-brand,.av2-head > .av2-brand,.assal-owner-auth-top > .assal-owner-auth-brand,.assal-community-top > .assal-community-title,.assal-compat-feed-head > .assal-compat-feed-head-main,.assal-preview-header > .assal-preview-header-main,.assal-community-admin-tools-head > .assal-community-admin-tools-title,.assal-space-entry-head > .assal-space-entry-title,.request-track-top > .request-track-title,.request-admin-top > .request-admin-title) {direction:rtl!important;justify-content:flex-start!important;text-align:right!important;}
+html:root body :is(#assal-header-specificity,.asp-sHead > div,.rs-head > div,.ab-head > div,.as-header > .as-header-copy,.rom-head > div,.auc-head > .auc-heading,.am-side-head > .am-side-title,.am-overlay-head > div,.assal-community-image-head > div,.as-sheet-header > .as-sheet-copy,.customer-profile-top > .customer-profile-copy,.assal-premium-top > .assal-premium-brand > .assal-premium-copy:not(.assal-premium-icon),.assal-premium-activation-top > .assal-premium-brand > .assal-premium-copy:not(.assal-premium-icon),.customers-admin-top > .customers-admin-title > div:not(.customers-admin-icon),.assal-account-details-header > .assal-account-details-headline > div:not(.assal-account-details-icon),.assal-sub-manager-top > .assal-sub-manager-brand > .assal-sub-manager-brand-copy:not(.assal-sub-manager-brand-icon),.mi-head > .mi-brand > div:not(.mi-logo),.ac-head > .ac-brand > div:not(.ac-logo),.av2-head > .av2-brand > div:not(.av2-logo),.assal-owner-auth-top > .assal-owner-auth-brand > .assal-owner-auth-copy:not(.assal-owner-auth-icon),.request-track-top > .request-track-title > div:not(.request-track-icon),.request-admin-top > .request-admin-title > div:not(.request-admin-icon),.assal-community-top > .assal-community-title > div:not(.assal-community-avatar),.assal-compat-feed-head > .assal-compat-feed-head-main > .assal-compat-feed-head-copy:not(.assal-compat-feed-head-icon),.assal-preview-header > .assal-preview-header-main > .assal-preview-header-text:not(.assal-preview-header-icon),.assal-community-admin-tools-head > .assal-community-admin-tools-title > div:not(.shield),.assal-space-entry-head > .assal-space-entry-title > div:not(.assal-space-entry-icon),.assal-logout-confirm-head > .assal-logout-confirm-texts) {direction:rtl!important;text-align:right!important;align-items:flex-start!important;justify-content:center!important;border-inline-start:1px solid rgba(157,234,231,.44)!important;padding-inline-start:9px!important;padding-inline-end:0!important;}
+html:root body :is(#assal-header-specificity,.asp-sHead > div,.rs-head > div,.ab-head > div,.as-header > .as-header-copy,.rom-head > div,.auc-head > .auc-heading,.am-side-head > .am-side-title,.am-overlay-head > div,.assal-community-image-head > div,.as-sheet-header > .as-sheet-copy,.customer-profile-top > .customer-profile-copy,.assal-premium-top > .assal-premium-brand > .assal-premium-copy:not(.assal-premium-icon),.assal-premium-activation-top > .assal-premium-brand > .assal-premium-copy:not(.assal-premium-icon),.customers-admin-top > .customers-admin-title > div:not(.customers-admin-icon),.assal-account-details-header > .assal-account-details-headline > div:not(.assal-account-details-icon),.assal-sub-manager-top > .assal-sub-manager-brand > .assal-sub-manager-brand-copy:not(.assal-sub-manager-brand-icon),.mi-head > .mi-brand > div:not(.mi-logo),.ac-head > .ac-brand > div:not(.ac-logo),.av2-head > .av2-brand > div:not(.av2-logo),.assal-owner-auth-top > .assal-owner-auth-brand > .assal-owner-auth-copy:not(.assal-owner-auth-icon),.request-track-top > .request-track-title > div:not(.request-track-icon),.request-admin-top > .request-admin-title > div:not(.request-admin-icon),.assal-community-top > .assal-community-title > div:not(.assal-community-avatar),.assal-compat-feed-head > .assal-compat-feed-head-main > .assal-compat-feed-head-copy:not(.assal-compat-feed-head-icon),.assal-preview-header > .assal-preview-header-main > .assal-preview-header-text:not(.assal-preview-header-icon),.assal-community-admin-tools-head > .assal-community-admin-tools-title > div:not(.shield),.assal-space-entry-head > .assal-space-entry-title > div:not(.assal-space-entry-icon),.assal-logout-confirm-head > .assal-logout-confirm-texts) > :is(h1,h2,h3,h4,b,strong,small,p,span,.assal-premium-title,.assal-sub-manager-title,.assal-owner-auth-title,.assal-preview-header-title,.assal-preview-kicker,.assal-community-meta,.assal-compat-feed-head-meta,.am-connection) {text-align:right!important;align-self:flex-start!important;justify-content:flex-start!important;margin-inline:0!important;}
+/* All these icon hosts already contain native SVG or Font Awesome artwork. */
+html:root body #customersAdminModal .customers-admin-title .customers-admin-icon {display:inline-flex!important;}
+html:root body :is(#assal-header-specificity,.asp-sHead > .asp-symbol,.rs-head > .rs-icon,.ab-head > i,.as-header > .as-logo,.rom-head > .rom-symbol,.auc-head > .auc-icon,.am-side-head > .am-brand,.am-overlay-head > .am-overlay-symbol,.assal-community-image-head > .assal-community-image-symbol,.as-sheet-header > .as-sheet-symbol,.customer-profile-top > .arp-brand,.assal-premium-top > .assal-premium-brand > .assal-premium-icon,.assal-premium-activation-top > .assal-premium-brand > .assal-premium-icon,.customers-admin-top > .customers-admin-title > .customers-admin-icon,.assal-account-details-header > .assal-account-details-headline > .assal-account-details-icon,.assal-sub-manager-top > .assal-sub-manager-brand > .assal-sub-manager-brand-icon,.mi-head > .mi-brand > .mi-logo,.ac-head > .ac-brand > .ac-logo,.av2-head > .av2-brand > .av2-logo,.assal-owner-auth-top > .assal-owner-auth-brand > .assal-owner-auth-icon,.request-track-top > .request-track-title > .request-track-icon,.request-admin-top > .request-admin-title > .request-admin-icon,.assal-community-top > .assal-community-title > .assal-community-avatar,.assal-compat-feed-head > .assal-compat-feed-head-main > .assal-compat-feed-head-icon,.assal-preview-header > .assal-preview-header-main > .assal-preview-header-icon,.assal-community-admin-tools-head > .assal-community-admin-tools-title > .shield,.assal-space-entry-head > .assal-space-entry-title > .assal-space-entry-icon,.assal-logout-confirm-head > .assal-logout-confirm-icon) {display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 34px!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;margin:0!important;font-size:17px!important;line-height:1!important;}
+html:root body :is(#assal-header-specificity,.asp-sHead > .asp-symbol,.rs-head > .rs-icon,.ab-head > i,.as-header > .as-logo,.rom-head > .rom-symbol,.auc-head > .auc-icon,.am-side-head > .am-brand,.am-overlay-head > .am-overlay-symbol,.assal-community-image-head > .assal-community-image-symbol,.as-sheet-header > .as-sheet-symbol,.customer-profile-top > .arp-brand,.assal-premium-top > .assal-premium-brand > .assal-premium-icon,.assal-premium-activation-top > .assal-premium-brand > .assal-premium-icon,.customers-admin-top > .customers-admin-title > .customers-admin-icon,.assal-account-details-header > .assal-account-details-headline > .assal-account-details-icon,.assal-sub-manager-top > .assal-sub-manager-brand > .assal-sub-manager-brand-icon,.mi-head > .mi-brand > .mi-logo,.ac-head > .ac-brand > .ac-logo,.av2-head > .av2-brand > .av2-logo,.assal-owner-auth-top > .assal-owner-auth-brand > .assal-owner-auth-icon,.request-track-top > .request-track-title > .request-track-icon,.request-admin-top > .request-admin-title > .request-admin-icon,.assal-community-top > .assal-community-title > .assal-community-avatar,.assal-compat-feed-head > .assal-compat-feed-head-main > .assal-compat-feed-head-icon,.assal-preview-header > .assal-preview-header-main > .assal-preview-header-icon,.assal-community-admin-tools-head > .assal-community-admin-tools-title > .shield,.assal-space-entry-head > .assal-space-entry-title > .assal-space-entry-icon,.assal-logout-confirm-head > .assal-logout-confirm-icon) > :is(i,svg) {flex:none!important;display:inline-block!important;max-width:22px!important;max-height:22px!important;}
+html:root body :is(#assal-header-specificity,.request-track-top > .request-track-title > .request-track-icon,.request-admin-top > .request-admin-title > .request-admin-icon) {display:inline-flex!important;}
+html:root body #assalLogoutConfirmOverlay .assal-logout-confirm-head {direction:rtl!important;flex-direction:row!important;justify-content:flex-start!important;}
+html:root body #adModal .ad-topbar {direction:rtl!important;}
+html:root body #adModal .ad-topbar .ad-brand {direction:rtl!important;text-align:right!important;justify-content:flex-start!important;}
+html:root body #adModal .ad-topbar .ad-brand > i {display:inline-block!important;border-inline-end:1px solid rgba(157,234,231,.44);padding-inline-end:9px;}
+@media(max-width:360px) {
+ html:root body :is(#assal-header-specificity,.asp-sHead > .asp-symbol,.rs-head > .rs-icon,.ab-head > i,.as-header > .as-logo,.rom-head > .rom-symbol,.auc-head > .auc-icon,.am-side-head > .am-brand,.am-overlay-head > .am-overlay-symbol,.assal-community-image-head > .assal-community-image-symbol,.as-sheet-header > .as-sheet-symbol,.customer-profile-top > .arp-brand,.assal-premium-top > .assal-premium-brand > .assal-premium-icon,.assal-premium-activation-top > .assal-premium-brand > .assal-premium-icon,.customers-admin-top > .customers-admin-title > .customers-admin-icon,.assal-account-details-header > .assal-account-details-headline > .assal-account-details-icon,.assal-sub-manager-top > .assal-sub-manager-brand > .assal-sub-manager-brand-icon,.mi-head > .mi-brand > .mi-logo,.ac-head > .ac-brand > .ac-logo,.av2-head > .av2-brand > .av2-logo,.assal-owner-auth-top > .assal-owner-auth-brand > .assal-owner-auth-icon,.request-track-top > .request-track-title > .request-track-icon,.request-admin-top > .request-admin-title > .request-admin-icon,.assal-community-top > .assal-community-title > .assal-community-avatar,.assal-compat-feed-head > .assal-compat-feed-head-main > .assal-compat-feed-head-icon,.assal-preview-header > .assal-preview-header-main > .assal-preview-header-icon,.assal-community-admin-tools-head > .assal-community-admin-tools-title > .shield,.assal-space-entry-head > .assal-space-entry-title > .assal-space-entry-icon,.assal-logout-confirm-head > .assal-logout-confirm-icon) {flex-basis:30px!important;width:30px!important;min-width:30px!important;max-width:30px!important;height:30px!important;min-height:30px!important;max-height:30px!important;}
+ html:root body :is(#assal-header-specificity,.asp-sHead > div,.rs-head > div,.ab-head > div,.as-header > .as-header-copy,.rom-head > div,.auc-head > .auc-heading,.am-side-head > .am-side-title,.am-overlay-head > div,.assal-community-image-head > div,.as-sheet-header > .as-sheet-copy,.customer-profile-top > .customer-profile-copy,.assal-premium-top > .assal-premium-brand > .assal-premium-copy:not(.assal-premium-icon),.assal-premium-activation-top > .assal-premium-brand > .assal-premium-copy:not(.assal-premium-icon),.customers-admin-top > .customers-admin-title > div:not(.customers-admin-icon),.assal-account-details-header > .assal-account-details-headline > div:not(.assal-account-details-icon),.assal-sub-manager-top > .assal-sub-manager-brand > .assal-sub-manager-brand-copy:not(.assal-sub-manager-brand-icon),.mi-head > .mi-brand > div:not(.mi-logo),.ac-head > .ac-brand > div:not(.ac-logo),.av2-head > .av2-brand > div:not(.av2-logo),.assal-owner-auth-top > .assal-owner-auth-brand > .assal-owner-auth-copy:not(.assal-owner-auth-icon),.request-track-top > .request-track-title > div:not(.request-track-icon),.request-admin-top > .request-admin-title > div:not(.request-admin-icon),.assal-community-top > .assal-community-title > div:not(.assal-community-avatar),.assal-compat-feed-head > .assal-compat-feed-head-main > .assal-compat-feed-head-copy:not(.assal-compat-feed-head-icon),.assal-preview-header > .assal-preview-header-main > .assal-preview-header-text:not(.assal-preview-header-icon),.assal-community-admin-tools-head > .assal-community-admin-tools-title > div:not(.shield),.assal-space-entry-head > .assal-space-entry-title > div:not(.assal-space-entry-icon),.assal-logout-confirm-head > .assal-logout-confirm-texts) {padding-inline-start:6px!important;}
+}
+</style>
+
+<style id="assal-native-bottom-sheet-v1">
+/* Unified application sheets; only the named working windows, never toasts, confirmations or the menu. */
+:root{--assal-sheet-side:6px;--assal-sheet-max:1050px;--assal-sheet-top:56px;--assal-sheet-keyboard:0px;--assal-sheet-radius:26px;--assal-sheet-ease:cubic-bezier(.19,.84,.24,1)}
+@supports (height:100dvh){:root{--assal-sheet-height:calc(100dvh - var(--assal-sheet-top) - var(--assal-sheet-keyboard))}}
+@supports not (height:100dvh){:root{--assal-sheet-height:calc(100vh - var(--assal-sheet-top) - var(--assal-sheet-keyboard))}}
+html:root body #assalSpaceEntryModal#assalSpaceEntryModal#assalSpaceEntryModal,
+html:root body #assalPreferencesOverlay#assalPreferencesOverlay#assalPreferencesOverlay,
+html:root body #assalOwnerAuthRecovery#assalOwnerAuthRecovery#assalOwnerAuthRecovery,
+html:root body #assalOwnerSubscriptionManager#assalOwnerSubscriptionManager#assalOwnerSubscriptionManager,
+html:root body #assalRepairOwnerManager#assalRepairOwnerManager#assalRepairOwnerManager,
+html:root body #assalUpdateCheckOverlay#assalUpdateCheckOverlay#assalUpdateCheckOverlay,
+html:root body #assalBroadcastOverlay#assalBroadcastOverlay#assalBroadcastOverlay,
+html:root body #assalAdsStudio#assalAdsStudio#assalAdsStudio,
+html:root body #assalMarketOverlay#assalMarketOverlay#assalMarketOverlay,
+html:root body #statsModal#statsModal#statsModal,
+html:root body #availabilityAdminModal#availabilityAdminModal#availabilityAdminModal,
+html:root body #availabilityTrackModal#availabilityTrackModal#availabilityTrackModal,
+html:root body #cartModal#cartModal#cartModal,
+html:root body #invoiceAdminModal#invoiceAdminModal#invoiceAdminModal,
+html:root body #customersAdminModal#customersAdminModal#customersAdminModal,
+html:root body #assalAccountDetailsOverlay#assalAccountDetailsOverlay#assalAccountDetailsOverlay,
+html:root body #assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal,
+html:root body #customerProfileModal#customerProfileModal#customerProfileModal,
+html:root body #assalCustomerSubscriptionModal#assalCustomerSubscriptionModal#assalCustomerSubscriptionModal,
+html:root body #assalCommunityAdminToolsFixedOverlay#assalCommunityAdminToolsFixedOverlay#assalCommunityAdminToolsFixedOverlay,
+html:root body #assalCommunityFullImage#assalCommunityFullImage#assalCommunityFullImage,
+html:root body #adModal#adModal#adModal,
+html:root body #requestModal#requestModal#requestModal,
+html:root body #requestAdminModal#requestAdminModal#requestAdminModal,
+html:root body #requestTrackModal#requestTrackModal#requestTrackModal,
+html:root body #assalVoiceOverlay#assalVoiceOverlay#assalVoiceOverlay,
+html:root body #activation-overlay#activation-overlay#activation-overlay,
+html:root body #maintenance-overlay#maintenance-overlay#maintenance-overlay {
+  box-sizing:border-box!important;position:fixed!important;inset:0!important;width:auto!important;height:auto!important;max-height:none!important;align-items:flex-end!important;justify-content:center!important;justify-items:center!important;
+  padding:var(--assal-sheet-top) max(var(--assal-sheet-side),env(safe-area-inset-right,0px)) var(--assal-sheet-keyboard) max(var(--assal-sheet-side),env(safe-area-inset-left,0px))!important;
+}
+html:root body #assalSpaceEntryModal#assalSpaceEntryModal#assalSpaceEntryModal > .assal-space-entry-shell,
+html:root body #assalPreferencesOverlay#assalPreferencesOverlay#assalPreferencesOverlay > #asp-settings,
+html:root body #assalOwnerAuthRecovery#assalOwnerAuthRecovery#assalOwnerAuthRecovery > .assal-owner-auth-shell,
+html:root body #assalOwnerSubscriptionManager#assalOwnerSubscriptionManager#assalOwnerSubscriptionManager > .assal-sub-manager-shell,
+html:root body #assalRepairOwnerManager#assalRepairOwnerManager#assalRepairOwnerManager > .rom-panel,
+html:root body #assalUpdateCheckOverlay#assalUpdateCheckOverlay#assalUpdateCheckOverlay > .auc-panel,
+html:root body #assalBroadcastOverlay#assalBroadcastOverlay#assalBroadcastOverlay > .ab-panel,
+html:root body #assalAdsStudio#assalAdsStudio#assalAdsStudio > .as-panel,
+html:root body #assalMarketOverlay#assalMarketOverlay#assalMarketOverlay > .mi-shell,
+html:root body #statsModal#statsModal#statsModal > .stats-shell,
+html:root body #availabilityAdminModal#availabilityAdminModal#availabilityAdminModal > .request-admin-shell,
+html:root body #availabilityTrackModal#availabilityTrackModal#availabilityTrackModal > .request-track-shell,
+html:root body #cartModal#cartModal#cartModal > .request-track-shell,
+html:root body #invoiceAdminModal#invoiceAdminModal#invoiceAdminModal > .request-admin-shell,
+html:root body #customersAdminModal#customersAdminModal#customersAdminModal > .customers-admin-shell,
+html:root body #assalAccountDetailsOverlay#assalAccountDetailsOverlay#assalAccountDetailsOverlay > .assal-account-details-dialog,
+html:root body #assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal > .assal-preview-shell,
+html:root body #customerProfileModal#customerProfileModal#customerProfileModal > .customer-profile-shell,
+html:root body #assalCustomerSubscriptionModal#assalCustomerSubscriptionModal#assalCustomerSubscriptionModal > .assal-customer-sub-shell,
+html:root body #assalCommunityAdminToolsFixedOverlay#assalCommunityAdminToolsFixedOverlay#assalCommunityAdminToolsFixedOverlay > .assal-community-admin-tools-card,
+html:root body #assalCommunityFullImage#assalCommunityFullImage#assalCommunityFullImage > .assal-community-image-dialog,
+html:root body #adModal#adModal#adModal > .ad-shell,
+html:root body #requestModal#requestModal#requestModal > .request-shell,
+html:root body #requestAdminModal#requestAdminModal#requestAdminModal > .request-admin-shell,
+html:root body #requestTrackModal#requestTrackModal#requestTrackModal > .request-track-shell,
+html:root body #assalVoiceOverlay#assalVoiceOverlay#assalVoiceOverlay > .assal-voice-card,
+html:root body #activation-overlay#activation-overlay#activation-overlay > .activation-dialog,
+html:root body #maintenance-overlay#maintenance-overlay#maintenance-overlay > .activation-dialog,
+html:root body #assalOwnerSubscriptionManager#assalOwnerSubscriptionManager#assalOwnerSubscriptionManager .assal-sub-manager-shell.is-card-view {
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:var(--assal-sheet-max)!important;
+  max-height:var(--assal-sheet-height)!important;min-height:0!important;
+  margin:auto auto 0!important;align-self:end!important;justify-self:center!important;
+  border-radius:var(--assal-sheet-radius) var(--assal-sheet-radius) 0 0!important;
+  border-bottom:0!important;
+}
+/* These three are already positioned directly against the viewport rather than inside a backdrop. */
+html:root body :is(#newItemsModal,#offersModal,#contactModal){
+  width:min(var(--assal-sheet-max),calc(100% - 2 * var(--assal-sheet-side)))!important;
+  max-width:var(--assal-sheet-max)!important;top:auto!important;bottom:var(--assal-sheet-keyboard)!important;
+  max-height:var(--assal-sheet-height)!important;
+  border-radius:var(--assal-sheet-radius) var(--assal-sheet-radius) 0 0!important;border-bottom:0!important;
+}
+/* Main working surfaces have internal scrolling; keep original grid / flex display and controls. */
+html:root body :is(#cartModal,#invoiceAdminModal,#customersAdminModal,#customerProfileModal).show>[role=dialog]{max-height:var(--assal-sheet-height)!important;}
+html:root body #assalOwnerSubscriptionManager#assalOwnerSubscriptionManager#assalOwnerSubscriptionManager .assal-sub-manager-shell:not(.is-card-view){height:var(--assal-sheet-height)!important;max-height:var(--assal-sheet-height)!important;}
+html:root body #assalOwnerSubscriptionManager#assalOwnerSubscriptionManager#assalOwnerSubscriptionManager .assal-sub-manager-shell.is-card-view .assal-sub-manager-body{max-height:none!important;min-height:0!important;overflow:auto!important;}
+/* Preserve scrollable interiors, not the header or the composer. */
+html:root body :is(#assalPreferencesOverlay .asp-sBody,#assalRepairWorkspace .rs-content,#assalResultPreviewModal .assal-preview-body){min-height:0!important;}
+/* The previous chat frame reserved a permanent footer area. Its new geometry is viewport-aware. */
+html:root body #assalRepairWorkspace#assalRepairWorkspace#assalRepairWorkspace.show,
+html:root body.assal-chat-frame-open #assalRepairWorkspace#assalRepairWorkspace#assalRepairWorkspace.show,
+html:root body #assalCommunityModal#assalCommunityModal#assalCommunityModal.assal-community-modal.show,
+html:root body.assal-chat-frame-open #assalCommunityModal#assalCommunityModal#assalCommunityModal.assal-community-modal.show,
+html:root body #requestAdminModal#requestAdminModal#requestAdminModal.assal-msg.show,
+html:root body #requestTrackModal#requestTrackModal#requestTrackModal.assal-msg.show,
+html:root body.assal-chat-frame-open #requestAdminModal#requestAdminModal#requestAdminModal.assal-msg.show,
+html:root body.assal-chat-frame-open #requestTrackModal#requestTrackModal#requestTrackModal.assal-msg.show {
+  box-sizing:border-box!important;position:fixed!important;inset:var(--assal-sheet-top) 0 var(--assal-sheet-keyboard) 0!important;
+  height:auto!important;max-height:var(--assal-sheet-height)!important;
+  padding:0 max(var(--assal-sheet-side),env(safe-area-inset-right,0px)) 0 max(var(--assal-sheet-side),env(safe-area-inset-left,0px))!important;
+  background:transparent!important;align-items:flex-end!important;justify-content:center!important;overflow:hidden!important;
+}
+html:root body #assalRepairWorkspace#assalRepairWorkspace#assalRepairWorkspace.show>.rs-shell,
+html:root body.assal-chat-frame-open #assalRepairWorkspace#assalRepairWorkspace#assalRepairWorkspace.show>.rs-shell,
+html:root body #assalCommunityModal#assalCommunityModal#assalCommunityModal.show>.assal-community-shell,
+html:root body.assal-chat-frame-open #assalCommunityModal#assalCommunityModal#assalCommunityModal.show>.assal-community-shell,
+html:root body #requestAdminModal#requestAdminModal#requestAdminModal.assal-msg.show>.am-app,
+html:root body #requestTrackModal#requestTrackModal#requestTrackModal.assal-msg.show>.am-app,
+html:root body.assal-chat-frame-open #requestAdminModal#requestAdminModal#requestAdminModal.assal-msg.show>.am-app,
+html:root body.assal-chat-frame-open #requestTrackModal#requestTrackModal#requestTrackModal.assal-msg.show>.am-app {
+  box-sizing:border-box!important;width:100%!important;max-width:var(--assal-sheet-max)!important;height:100%!important;max-height:100%!important;min-height:0!important;
+  margin:0 auto!important;border-radius:var(--assal-sheet-radius) var(--assal-sheet-radius) 0 0!important;
+  border:1px solid #38526a!important;border-bottom:0!important;overflow:hidden!important;
+}
+/* visibility keeps the old footer measurable for the app's native keyboard handling. */
+html:root body.assal-chat-frame-open>footer{visibility:hidden!important;pointer-events:none!important;}
+/* Scrollable long SweetAlert window, not generic alert/confirmation popups. */
+html:root body .swal2-container:has(>.assal-compat-feed-popup){padding:var(--assal-sheet-top) var(--assal-sheet-side) var(--assal-sheet-keyboard)!important;}
+html:root body .swal2-container>.assal-compat-feed-popup{width:100%!important;max-width:var(--assal-sheet-max)!important;max-height:var(--assal-sheet-height)!important;border-radius:var(--assal-sheet-radius) var(--assal-sheet-radius) 0 0!important;margin:auto auto 0!important;border-bottom:0!important;}
+/* Nested working sheets (filters, pickers and directories) stay within their own parent. */
+html:root body #assalSubFilterSheet#assalSubFilterSheet#assalSubFilterSheet{align-items:flex-end!important;justify-content:center!important;padding:0!important;}
+html:root body #assalSubFilterSheet#assalSubFilterSheet#assalSubFilterSheet>.assal-sub-filter-panel{width:100%!important;max-width:var(--assal-sheet-max)!important;margin:auto auto 0!important;border-radius:var(--assal-sheet-radius) var(--assal-sheet-radius) 0 0!important;border-bottom:0!important;}
+html:root body #assalRepairWorkspace#assalRepairWorkspace#assalRepairWorkspace #rs-picker{padding:0!important;align-items:flex-end!important;}
+html:root body #assalRepairWorkspace#assalRepairWorkspace#assalRepairWorkspace #rs-picker>.rs-picker-box{width:100%!important;max-width:var(--assal-sheet-max)!important;margin:auto auto 0!important;border-radius:var(--assal-sheet-radius) var(--assal-sheet-radius) 0 0!important;border-bottom:0!important;}
+@keyframes assalNativeSheetEnter{from{translate:0 calc(100% + 32px)}to{translate:0 0}}
+@keyframes assalNativeSheetExit{from{translate:0 0}to{translate:0 calc(100% + 32px)}}
+@media(prefers-reduced-motion:no-preference){
+html:root:not(.ap-less):not(.low-end-device) body #assalSpaceEntryModal#assalSpaceEntryModal#assalSpaceEntryModal.show > .assal-space-entry-shell,
+html:root:not(.ap-less):not(.low-end-device) body #assalPreferencesOverlay#assalPreferencesOverlay#assalPreferencesOverlay:not([hidden]) > #asp-settings,
+html:root:not(.ap-less):not(.low-end-device) body #assalOwnerAuthRecovery#assalOwnerAuthRecovery#assalOwnerAuthRecovery.is-open > .assal-owner-auth-shell,
+html:root:not(.ap-less):not(.low-end-device) body #assalOwnerSubscriptionManager#assalOwnerSubscriptionManager#assalOwnerSubscriptionManager.is-open > .assal-sub-manager-shell,
+html:root:not(.ap-less):not(.low-end-device) body #assalRepairOwnerManager#assalRepairOwnerManager#assalRepairOwnerManager:not([hidden]) > .rom-panel,
+html:root:not(.ap-less):not(.low-end-device) body #assalUpdateCheckOverlay#assalUpdateCheckOverlay#assalUpdateCheckOverlay:not([hidden]) > .auc-panel,
+html:root:not(.ap-less):not(.low-end-device) body #assalBroadcastOverlay#assalBroadcastOverlay#assalBroadcastOverlay:not([hidden]) > .ab-panel,
+html:root:not(.ap-less):not(.low-end-device) body #assalAdsStudio#assalAdsStudio#assalAdsStudio:not([hidden]) > .as-panel,
+html:root:not(.ap-less):not(.low-end-device) body #assalMarketOverlay#assalMarketOverlay#assalMarketOverlay:not([hidden]) > .mi-shell,
+html:root:not(.ap-less):not(.low-end-device) body #statsModal#statsModal#statsModal.show > .stats-shell,
+html:root:not(.ap-less):not(.low-end-device) body #availabilityAdminModal#availabilityAdminModal#availabilityAdminModal.show > .request-admin-shell,
+html:root:not(.ap-less):not(.low-end-device) body #availabilityTrackModal#availabilityTrackModal#availabilityTrackModal.show > .request-track-shell,
+html:root:not(.ap-less):not(.low-end-device) body #cartModal#cartModal#cartModal.show > .request-track-shell,
+html:root:not(.ap-less):not(.low-end-device) body #invoiceAdminModal#invoiceAdminModal#invoiceAdminModal.show > .request-admin-shell,
+html:root:not(.ap-less):not(.low-end-device) body #customersAdminModal#customersAdminModal#customersAdminModal.show > .customers-admin-shell,
+html:root:not(.ap-less):not(.low-end-device) body #assalAccountDetailsOverlay#assalAccountDetailsOverlay#assalAccountDetailsOverlay.is-open > .assal-account-details-dialog,
+html:root:not(.ap-less):not(.low-end-device) body #assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal[aria-hidden=false] > .assal-preview-shell,
+html:root:not(.ap-less):not(.low-end-device) body #customerProfileModal#customerProfileModal#customerProfileModal.show > .customer-profile-shell,
+html:root:not(.ap-less):not(.low-end-device) body #assalCustomerSubscriptionModal#assalCustomerSubscriptionModal#assalCustomerSubscriptionModal.is-open > .assal-customer-sub-shell,
+html:root:not(.ap-less):not(.low-end-device) body #assalCommunityAdminToolsFixedOverlay#assalCommunityAdminToolsFixedOverlay#assalCommunityAdminToolsFixedOverlay.show > .assal-community-admin-tools-card,
+html:root:not(.ap-less):not(.low-end-device) body #assalCommunityFullImage#assalCommunityFullImage#assalCommunityFullImage.show > .assal-community-image-dialog,
+html:root:not(.ap-less):not(.low-end-device) body #adModal#adModal#adModal[aria-hidden=false] > .ad-shell,
+html:root:not(.ap-less):not(.low-end-device) body #requestModal#requestModal#requestModal.show > .request-shell,
+html:root:not(.ap-less):not(.low-end-device) body #requestAdminModal#requestAdminModal#requestAdminModal.show > .request-admin-shell,
+html:root:not(.ap-less):not(.low-end-device) body #requestTrackModal#requestTrackModal#requestTrackModal.show > .request-track-shell,
+html:root:not(.ap-less):not(.low-end-device) body #assalVoiceOverlay#assalVoiceOverlay#assalVoiceOverlay.is-open > .assal-voice-card,
+html:root:not(.ap-less):not(.low-end-device) body #activation-overlay#activation-overlay#activation-overlay.is-open:not(.assal-premium-activation-preparing) > .activation-dialog,
+html:root:not(.ap-less):not(.low-end-device) body #maintenance-overlay#maintenance-overlay#maintenance-overlay.is-open > .activation-dialog,
+html:root:not(.ap-less):not(.low-end-device) body #assalRepairWorkspace#assalRepairWorkspace#assalRepairWorkspace.show>.rs-shell,
+html:root:not(.ap-less):not(.low-end-device) body #assalCommunityModal#assalCommunityModal#assalCommunityModal.show>.assal-community-shell,
+html:root:not(.ap-less):not(.low-end-device) body #requestAdminModal#requestAdminModal#requestAdminModal.assal-msg.show>.am-app,
+html:root:not(.ap-less):not(.low-end-device) body #requestTrackModal#requestTrackModal#requestTrackModal.assal-msg.show>.am-app,
+html:root:not(.ap-less):not(.low-end-device) body #assalSubFilterSheet#assalSubFilterSheet#assalSubFilterSheet:not([hidden])>.assal-sub-filter-panel,
+html:root:not(.ap-less):not(.low-end-device) body #assalRepairWorkspace#assalRepairWorkspace#assalRepairWorkspace #rs-picker:not([hidden])>.rs-picker-box,
+html:root:not(.ap-less):not(.low-end-device) body .swal2-container>.assal-compat-feed-popup.swal2-show{animation:assalNativeSheetEnter .36s var(--assal-sheet-ease) backwards!important;}
+html:root:not(.ap-less):not(.low-end-device) body #assalAccountDetailsOverlay#assalAccountDetailsOverlay#assalAccountDetailsOverlay.is-closing>.assal-account-details-dialog{animation:assalNativeSheetExit .18s ease-in both!important;}
+html:root:not(.ap-less):not(.low-end-device) body #assalOwnerAuthRecovery#assalOwnerAuthRecovery#assalOwnerAuthRecovery.is-mounted:not(.is-open)>.assal-owner-auth-shell{translate:0 100%;transition:translate .17s ease-in,opacity .17s ease!important;}
+}
+</style>
+<script id="assal-native-bottom-sheet-geometry">
+(function(){
+'use strict';
+const root=document.documentElement, header=document.querySelector('body > .header')||document.querySelector('.header');
+let frame=0;
+function sync(){frame=0;const vv=window.visualViewport;const offset=vv?vv.offsetTop:0;const vh=vv?vv.height:innerHeight;const bottom=Math.max(0,innerHeight-offset-vh);const rect=header&&header.getBoundingClientRect();const edge=rect&&rect.height>0?Math.max(offset,rect.bottom):offset+44;const top=Math.min(Math.max(0,edge+12),Math.max(0,innerHeight-bottom-100));root.style.setProperty('--assal-sheet-top',Math.round(top)+'px');root.style.setProperty('--assal-sheet-keyboard',Math.round(bottom)+'px');}
+function schedule(){if(!frame)frame=requestAnimationFrame(sync);}
+if(header&&window.ResizeObserver)new ResizeObserver(schedule).observe(header);
+window.addEventListener('resize',schedule,{passive:true});window.addEventListener('orientationchange',schedule,{passive:true});
+window.visualViewport?.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('scroll',schedule,{passive:true});
+sync();
+})();
+</script>
+
+<style id="assal-native-bottom-sheet-active">
+html:root body #assalSpaceEntryModal#assalSpaceEntryModal#assalSpaceEntryModal.show > .assal-space-entry-shell,
+html:root body #assalPreferencesOverlay#assalPreferencesOverlay#assalPreferencesOverlay:not([hidden]) > #asp-settings,
+html:root body #assalOwnerAuthRecovery#assalOwnerAuthRecovery#assalOwnerAuthRecovery.is-open > .assal-owner-auth-shell,
+html:root body #assalOwnerSubscriptionManager#assalOwnerSubscriptionManager#assalOwnerSubscriptionManager.is-open > .assal-sub-manager-shell,
+html:root body #assalRepairOwnerManager#assalRepairOwnerManager#assalRepairOwnerManager:not([hidden]) > .rom-panel,
+html:root body #assalUpdateCheckOverlay#assalUpdateCheckOverlay#assalUpdateCheckOverlay:not([hidden]) > .auc-panel,
+html:root body #assalBroadcastOverlay#assalBroadcastOverlay#assalBroadcastOverlay:not([hidden]) > .ab-panel,
+html:root body #assalAdsStudio#assalAdsStudio#assalAdsStudio:not([hidden]) > .as-panel,
+html:root body #assalMarketOverlay#assalMarketOverlay#assalMarketOverlay:not([hidden]) > .mi-shell,
+html:root body #statsModal#statsModal#statsModal.show > .stats-shell,
+html:root body #availabilityAdminModal#availabilityAdminModal#availabilityAdminModal.show > .request-admin-shell,
+html:root body #availabilityTrackModal#availabilityTrackModal#availabilityTrackModal.show > .request-track-shell,
+html:root body #cartModal#cartModal#cartModal.show > .request-track-shell,
+html:root body #invoiceAdminModal#invoiceAdminModal#invoiceAdminModal.show > .request-admin-shell,
+html:root body #customersAdminModal#customersAdminModal#customersAdminModal.show > .customers-admin-shell,
+html:root body #assalAccountDetailsOverlay#assalAccountDetailsOverlay#assalAccountDetailsOverlay.is-open > .assal-account-details-dialog,
+html:root body #assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal[aria-hidden=false] > .assal-preview-shell,
+html:root body #customerProfileModal#customerProfileModal#customerProfileModal.show > .customer-profile-shell,
+html:root body #assalCustomerSubscriptionModal#assalCustomerSubscriptionModal#assalCustomerSubscriptionModal.is-open > .assal-customer-sub-shell,
+html:root body #assalCommunityAdminToolsFixedOverlay#assalCommunityAdminToolsFixedOverlay#assalCommunityAdminToolsFixedOverlay.show > .assal-community-admin-tools-card,
+html:root body #assalCommunityFullImage#assalCommunityFullImage#assalCommunityFullImage.show > .assal-community-image-dialog,
+html:root body #adModal#adModal#adModal[aria-hidden=false] > .ad-shell,
+html:root body #requestModal#requestModal#requestModal.show > .request-shell,
+html:root body #requestAdminModal#requestAdminModal#requestAdminModal.show > .request-admin-shell,
+html:root body #requestTrackModal#requestTrackModal#requestTrackModal.show > .request-track-shell,
+html:root body #assalVoiceOverlay#assalVoiceOverlay#assalVoiceOverlay.is-open > .assal-voice-card,
+html:root body #activation-overlay#activation-overlay#activation-overlay.is-open:not(.assal-premium-activation-preparing) > .activation-dialog,
+html:root body #maintenance-overlay#maintenance-overlay#maintenance-overlay.is-open > .activation-dialog{transform:none!important;}
+html:root body #assalSpaceEntryModal#assalSpaceEntryModal#assalSpaceEntryModal.show>.assal-space-entry-shell{transform:none!important;scale:none!important;transition-property:opacity!important;}
+html:root body:has(#assalSpaceEntryModal.show,#assalOwnerAuthRecovery.is-open,#assalOwnerSubscriptionManager.is-open,#statsModal.show,#availabilityAdminModal.show,#availabilityTrackModal.show,#cartModal.show,#invoiceAdminModal.show,#customersAdminModal.show,#assalAccountDetailsOverlay.is-open,#assalResultPreviewModal[aria-hidden=false],#customerProfileModal.show,#assalCustomerSubscriptionModal.is-open,#assalCommunityAdminToolsFixedOverlay.show,#assalCommunityFullImage.show,#requestModal.show,#requestAdminModal.show,#requestTrackModal.show,#assalVoiceOverlay.is-open,#activation-overlay.is-open:not(.assal-premium-activation-preparing),#maintenance-overlay.is-open,#newItemsModal.assal-premium-visible,#offersModal.assal-premium-visible,#contactModal.assal-premium-visible,#assalPreferencesOverlay:not([hidden]))>footer{visibility:hidden!important;pointer-events:none!important;}
 </style>
