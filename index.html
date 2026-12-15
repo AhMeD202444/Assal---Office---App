@@ -35206,6 +35206,7 @@ body.assal-card-preview-lock{
         <button class="assal-preview-close" type="button" aria-label="إغلاق"><i class="fas fa-times"></i></button>
       </div>
       <div class="assal-preview-body">
+        <div class="assal-preview-photo-status" role="status" aria-live="polite"></div>
         <div class="assal-preview-image-wrap">
           <img class="assal-preview-image" src="images/default.png" alt="صورة الجهاز">
         </div>
@@ -35214,7 +35215,7 @@ body.assal-card-preview-lock{
         <div class="assal-preview-device-name">اسم الجهاز</div>
         <div class="assal-preview-meta-row">
           <span class="assal-preview-pill assal-preview-category-pill"><i class="fas fa-layer-group"></i><span class="assal-preview-category-text">LCD</span></span>
-          <span class="assal-preview-pill"><i class="fas fa-image"></i><span>صورة توضيحية</span></span>
+          <span class="assal-preview-pill"><i class="fas fa-image"></i><span class="assal-preview-photo-label">صورة توضيحية</span></span>
         </div>
       </div>
     </div>
@@ -35264,26 +35265,39 @@ function openAssalResultPreviewModal(payload) {
       ? payload.sourceImage
       : null;
 
+  const fallback = String(payload?.fallback || "images/default.png");
+  const originalSrc = assalSafeRemoteImageUrl(payload?.imgSrc);
+  const isPhoneImage = !!payload?.isPhoneImage && !!originalSrc;
   const sourceReady = !!(
     sourceImage &&
     sourceImage.complete &&
     Number(sourceImage.naturalWidth || 0) > 0 &&
-    Number(sourceImage.naturalHeight || 0) > 0
+    Number(sourceImage.naturalHeight || 0) > 0 &&
+    !sourceImage.__assalFallbackApplied &&
+    (!isPhoneImage || assalSafeRemoteImageUrl(sourceImage.currentSrc || sourceImage.src) === originalSrc)
   );
 
   const preferredSrc = sourceReady
     ? String(sourceImage.currentSrc || sourceImage.src || "")
-    : String(payload?.imgSrc || "");
+    : String(originalSrc || payload?.imgSrc || "");
 
   const imgSrc =
     assalSafeRemoteImageUrl(preferredSrc) ||
     preferredSrc ||
     "images/default.png";
-  const fallback = String(payload?.fallback || "images/default.png");
 
   const deviceName = String(payload?.name || "صورة الجهاز").trim() || "صورة الجهاز";
   const categoryText = String(payload?.category || "LCD").trim() || "LCD";
-  const isPhoneImage = !!payload?.isPhoneImage;
+  const imageLabel = modal.querySelector(".assal-preview-photo-label");
+  const stateText = modal.querySelector(".assal-preview-photo-status");
+  function photoState(state) {
+    if (modal.__assalPreviewLoadSeq !== loadSeq || modal.__assalPreviewClosing) return;
+    modal.dataset.previewPhoto = state;
+    if (imageLabel) imageLabel.textContent = state === "ready" ? "صورة الجهاز" : state === "loading" ? "جاري تحميل الصورة" : "صورة توضيحية";
+    if (stateText) stateText.textContent = state === "loading" ? "جاري تحميل صورة الجهاز…" : "";
+    if (state === "fallback") window.assalRefreshWindowArt?.();
+  }
+  photoState(isPhoneImage ? "loading" : "fallback");
 
   if (titleEl)
     titleEl.textContent =
@@ -35342,33 +35356,52 @@ function openAssalResultPreviewModal(payload) {
       ) {
         assalTunePhoneImageCrop(imgEl, "modal");
       }
-      if (window.assalCacheImageUrl && imgEl.naturalWidth > 0) {
-        window.assalCacheImageUrl(imgEl.currentSrc || imgEl.src);
+      if (isPhoneImage && imgEl.naturalWidth > 0) {
+        photoState("ready");
+        if (window.assalCacheImageUrl && !String(imgEl.src).startsWith("blob:")) window.assalCacheImageUrl(originalSrc);
       }
     } catch (_) {}
   };
 
-  imgEl.onload = finalizeLoadedImage;
-  imgEl.onerror = function () {
-    if (modal.__assalPreviewLoadSeq !== loadSeq) return;
-    const next = this.getAttribute("data-assal-preview-fallback") || "images/default.png";
-    if (this.getAttribute("data-assal-fallback-used") === "1") {
-      this.onerror = null;
-      return;
-    }
-    this.setAttribute("data-assal-fallback-used", "1");
-    hasStoredCrop = false;
-    this.style.setProperty("--assal-phone-modal-zoom", "1");
-    this.style.setProperty("--assal-phone-modal-x", "0%");
-    this.style.setProperty("--assal-phone-modal-y", "0%");
-    this.src = next;
-  };
-
-  // إذا clone جاهز، نفّذ الكاش/الفallback بدون انتظار.
-  if (imgEl.complete && imgEl.naturalWidth > 0) {
+  let cacheTried = false;
+  let cachedObjectUrl = "";
+  function releaseCachedUrl() {
+    if (cachedObjectUrl) { URL.revokeObjectURL(cachedObjectUrl); cachedObjectUrl = ""; }
+  }
+  imgEl.onload = function () {
+    releaseCachedUrl();
     finalizeLoadedImage();
-  } else if (!sourceReady && imgEl.src !== imgSrc) {
+  };
+  imgEl.onerror = async function () {
+    releaseCachedUrl();
+    if (modal.__assalPreviewLoadSeq !== loadSeq || modal.__assalPreviewClosing) return;
+    if (isPhoneImage && !cacheTried) {
+      cacheTried = true;
+      try {
+        if ("caches" in window && typeof assalOpenImageCache === "function") {
+          const cache = await assalOpenImageCache();
+          const response = await cache.match(originalSrc);
+          if (response) {
+            const blob = await response.blob();
+            if (modal.__assalPreviewLoadSeq !== loadSeq || modal.__assalPreviewClosing) return;
+            cachedObjectUrl = URL.createObjectURL(blob);
+            hasStoredCrop = false;
+            imgEl.src = cachedObjectUrl;
+            return;
+          }
+        }
+      } catch (_) {}
+    }
+    photoState("fallback");
+    imgEl.onerror = null;
+  };
+  // Images already decoded in the search card may be shown immediately.
+  if (isPhoneImage && imgEl.complete && imgEl.naturalWidth > 0) {
+    finalizeLoadedImage();
+  } else if (isPhoneImage && !sourceReady && imgEl.src !== imgSrc) {
     imgEl.src = imgSrc;
+  } else if (isPhoneImage && imgEl.complete && !imgEl.naturalWidth) {
+    imgEl.onerror();
   }
 
   // افتح فوراً بعد تجهيز DOM. لا يوجد await/decode قبل هذا السطر.
@@ -75470,6 +75503,29 @@ html:root body :is(#assal-header-specificity,.asp-sHead > .asp-symbol,.rs-head >
 html:root body :is(#assal-header-specificity,.asp-sHead > .asp-symbol,.rs-head > .rs-icon,.ab-head > i,.as-header > .as-logo,.rom-head > .rom-symbol,.auc-head > .auc-icon,.am-side-head > .am-brand,.am-overlay-head > .am-overlay-symbol,.assal-community-image-head > .assal-community-image-symbol,.as-sheet-header > .as-sheet-symbol,.customer-profile-top > .arp-brand,.assal-premium-top > .assal-premium-brand > .assal-premium-icon,.assal-premium-activation-top > .assal-premium-brand > .assal-premium-icon,.customers-admin-top > .customers-admin-title > .customers-admin-icon,.assal-account-details-header > .assal-account-details-headline > .assal-account-details-icon,.assal-sub-manager-top > .assal-sub-manager-brand > .assal-sub-manager-brand-icon,.mi-head > .mi-brand > .mi-logo,.ac-head > .ac-brand > .ac-logo,.av2-head > .av2-brand > .av2-logo,.assal-owner-auth-top > .assal-owner-auth-brand > .assal-owner-auth-icon,.request-track-top > .request-track-title > .request-track-icon,.request-admin-top > .request-admin-title > .request-admin-icon,.assal-community-top > .assal-community-title > .assal-community-avatar,.assal-compat-feed-head > .assal-compat-feed-head-main > .assal-compat-feed-head-icon,.assal-preview-header > .assal-preview-header-main > .assal-preview-header-icon,.assal-community-admin-tools-head > .assal-community-admin-tools-title > .shield,.assal-space-entry-head > .assal-space-entry-title > .assal-space-entry-icon,.assal-logout-confirm-head > .assal-logout-confirm-icon) > svg{width:23px!important;height:23px!important;max-width:23px!important;max-height:23px!important;}
 html:root body :is(#assal-header-specificity,.asp-sHead > .asp-symbol,.rs-head > .rs-icon,.ab-head > i,.as-header > .as-logo,.rom-head > .rom-symbol,.auc-head > .auc-icon,.am-side-head > .am-brand,.am-overlay-head > .am-overlay-symbol,.assal-community-image-head > .assal-community-image-symbol,.as-sheet-header > .as-sheet-symbol,.customer-profile-top > .arp-brand,.assal-premium-top > .assal-premium-brand > .assal-premium-icon,.assal-premium-activation-top > .assal-premium-brand > .assal-premium-icon,.customers-admin-top > .customers-admin-title > .customers-admin-icon,.assal-account-details-header > .assal-account-details-headline > .assal-account-details-icon,.assal-sub-manager-top > .assal-sub-manager-brand > .assal-sub-manager-brand-icon,.mi-head > .mi-brand > .mi-logo,.ac-head > .ac-brand > .ac-logo,.av2-head > .av2-brand > .av2-logo,.assal-owner-auth-top > .assal-owner-auth-brand > .assal-owner-auth-icon,.request-track-top > .request-track-title > .request-track-icon,.request-admin-top > .request-admin-title > .request-admin-icon,.assal-community-top > .assal-community-title > .assal-community-avatar,.assal-compat-feed-head > .assal-compat-feed-head-main > .assal-compat-feed-head-icon,.assal-preview-header > .assal-preview-header-main > .assal-preview-header-icon,.assal-community-admin-tools-head > .assal-community-admin-tools-title > .shield,.assal-space-entry-head > .assal-space-entry-title > .assal-space-entry-icon,.assal-logout-confirm-head > .assal-logout-confirm-icon) > i{font-size:20px!important;line-height:1!important;}
 /* v5 retains the real env safe area and keyboard visual viewport calculations. */
+</style>
+
+<style id="assal-result-preview-photo-priority-v1">
+/* Isolated preview fix: real sheet image and existing illustration are exclusive. */
+html:root body #assalResultPreviewModal#assalResultPreviewModal .assal-preview-body {
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;min-height:0!important;overflow:auto!important;padding:12px!important;
+}
+html:root body #assalResultPreviewModal[data-preview-photo="ready"] .assal-preview-body > .as-scene-stage,
+html:root body #assalResultPreviewModal[data-preview-photo="loading"] .assal-preview-body > .as-scene-stage {display:none!important;}
+html:root body #assalResultPreviewModal .assal-preview-photo-status {display:none;}
+html:root body #assalResultPreviewModal[data-preview-photo="loading"] .assal-preview-photo-status {display:block!important;padding:30px 8px;color:#a6d9d9;font-family:var(--ap-font,'Cairo',sans-serif);font-size:13px;text-align:center;}
+html:root body #assalResultPreviewModal:not([data-preview-photo="ready"]) .assal-preview-image-wrap {display:none!important;}
+html:root body #assalResultPreviewModal[data-preview-photo="ready"] .assal-preview-image-wrap {
+ display:flex!important;flex:0 1 auto!important;min-height:0!important;box-sizing:border-box!important;width:100%!important;max-width:380px!important;height:min(42vh,340px)!important;max-height:100%!important;aspect-ratio:auto!important;background:#fff!important;border-radius:16px!important;padding:8px!important;overflow:hidden!important;
+}
+html:root body #assalResultPreviewModal .assal-preview-image {display:block!important;max-width:100%!important;max-height:100%!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;transform:none!important;}
+html:root body #assalResultPreviewModal .assal-preview-body>.as-scene-stage{--as-hero-w:clamp(100px,36vw,145px);padding:10px 0!important;}
+html:root body #assalResultPreviewModal .assal-preview-footer{padding:10px 12px 14px!important;gap:8px!important;}
+/* The original absolute top/right offsets survived the later relative close style. */
+html:root body #assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal .assal-preview-header {display:flex!important;align-items:center!important;justify-content:space-between!important;direction:rtl!important;gap:8px!important;padding:8px 12px!important;}
+html:root body #assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal .assal-preview-header .assal-preview-close {position:relative!important;inset:auto!important;margin:0!important;align-self:center!important;flex-shrink:0!important;transform:none!important;}
+html:root body #assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal .assal-preview-header .assal-preview-close::before,
+html:root body #assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal .assal-preview-header .assal-preview-close::after {left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform-origin:center!important;margin:0!important;}
 </style>
 </body>
 </html>
