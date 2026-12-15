@@ -35341,6 +35341,7 @@ function openAssalResultPreviewModal(payload) {
   const categoryEl = modal.querySelector(".assal-preview-category-text");
   if (!oldImg || !shell || !backdrop || !imageWrap) return;
 
+  modal.__assalCancelPhotoLoad?.();
   const loadSeq = Number(modal.__assalPreviewLoadSeq || 0) + 1;
   modal.__assalPreviewLoadSeq = loadSeq;
   modal.__assalPreviewClosing = false;
@@ -35400,103 +35401,87 @@ function openAssalResultPreviewModal(payload) {
   if (deviceNameEl) deviceNameEl.textContent = deviceName;
   if (categoryEl) categoryEl.textContent = categoryText;
 
-  // عنصر صورة جديد في كل فتح: لا يمكن أن يلمح المستخدم صورة الجلسة السابقة.
-  let imgEl;
-  if (sourceReady) {
-    // نفس الصورة المرئية في البطاقة محمّلة ومفكوكة أصلاً داخل WebView.
-    // clone يعطي أول Frame سريع بدون بوابة decode جديدة.
-    imgEl = sourceImage.cloneNode(false);
-  } else {
-    imgEl = document.createElement("img");
-    imgEl.src = imgSrc;
-  }
-
+  // ASSAL live preview: never inherit lazy loading from the search result.
+  // The photo frame stays hidden until ready; eager loading breaks that dependency.
+  const imgEl = document.createElement("img");
   imgEl.className = "assal-preview-image";
-  imgEl.removeAttribute("style");
-  imgEl.removeAttribute("onload");
-  imgEl.removeAttribute("onerror");
-  imgEl.removeAttribute("data-assal-cache-src");
-  imgEl.removeAttribute("data-assal-fallback-src");
-  imgEl.removeAttribute("data-assal-fallback-used");
+  imgEl.loading = "eager";
+  imgEl.decoding = "async";
+  imgEl.setAttribute("fetchpriority", "high");
+  imgEl.draggable = false;
   imgEl.alt = deviceName;
   imgEl.setAttribute("data-assal-preview-fallback", fallback);
   imgEl.style.setProperty("--assal-phone-modal-zoom", "1");
   imgEl.style.setProperty("--assal-phone-modal-x", "0%");
   imgEl.style.setProperty("--assal-phone-modal-y", "0%");
-
-  // استعمل قص النافذة المحسوب مسبقاً أثناء تحميل صورة البطاقة.
-  let hasStoredCrop = false;
-  if (isPhoneImage && sourceReady && sourceImage?.dataset?.assalModalCropReady === "1") {
-    const modalZoom = Number(sourceImage.dataset.assalModalZoom || 1);
-    const modalX = String(sourceImage.dataset.assalModalX || "0%");
-    const modalY = String(sourceImage.dataset.assalModalY || "0%");
-    imgEl.style.setProperty("--assal-phone-modal-zoom", String(Math.max(1, Math.min(1.18, modalZoom))));
-    imgEl.style.setProperty("--assal-phone-modal-x", modalX);
-    imgEl.style.setProperty("--assal-phone-modal-y", modalY);
-    hasStoredCrop = true;
-  }
-
-  // استبدال الصورة القديمة قبل أول Frame مرئي يمنع أي ومضة من معاينة سابقة.
   oldImg.replaceWith(imgEl);
   oldImg = null;
 
-  const finalizeLoadedImage = () => {
-    if (modal.__assalPreviewLoadSeq !== loadSeq) return;
-    try {
-      if (
-        isPhoneImage &&
-        !hasStoredCrop &&
-        imgEl.naturalWidth > 0 &&
-        imgEl.naturalHeight > 0
-      ) {
-        assalTunePhoneImageCrop(imgEl, "modal");
-      }
-      if (isPhoneImage && imgEl.naturalWidth > 0) {
-        photoState("ready");
-        if (window.assalCacheImageUrl && !String(imgEl.src).startsWith("blob:")) window.assalCacheImageUrl(originalSrc);
-      }
-    } catch (_) {}
-  };
-
-  let cacheTried = false;
-  let cachedObjectUrl = "";
+  let stopped = false, ready = false, cacheTried = false, recovering = false;
+  let cachedObjectUrl = "", poll = 0, deadline = 0;
+  const active = () => !stopped && modal.__assalPreviewLoadSeq === loadSeq && !modal.__assalPreviewClosing;
+  function clearTimers() { clearInterval(poll); clearTimeout(deadline); poll = deadline = 0; }
   function releaseCachedUrl() {
     if (cachedObjectUrl) { URL.revokeObjectURL(cachedObjectUrl); cachedObjectUrl = ""; }
   }
-  imgEl.onload = function () {
+  function stop() {
+    stopped = true; clearTimers(); imgEl.onload = imgEl.onerror = null;
     releaseCachedUrl();
-    finalizeLoadedImage();
-  };
-  imgEl.onerror = async function () {
-    releaseCachedUrl();
-    if (modal.__assalPreviewLoadSeq !== loadSeq || modal.__assalPreviewClosing) return;
-    if (isPhoneImage && !cacheTried) {
-      cacheTried = true;
-      try {
-        if ("caches" in window && typeof assalOpenImageCache === "function") {
+  }
+  modal.__assalCancelPhotoLoad = stop;
+  function finalizeLoadedImage() {
+    if (!active() || ready || !isPhoneImage || !imgEl.naturalWidth || !imgEl.naturalHeight) return false;
+    ready = true; clearTimers();
+    // Update the visible dialog first, independently of crop/cache work.
+    photoState("ready");
+    try { modal.__assalResetPhotoZoom?.(); } catch (_) {}
+    try { if (window.assalCacheImageUrl && !cachedObjectUrl) window.assalCacheImageUrl(originalSrc); } catch (_) {}
+    return true;
+  }
+  function fallbackState() {
+    if (!active() || ready) return;
+    clearTimers(); photoState("fallback"); stop();
+  }
+  async function recoverImage() {
+    if (!active() || ready || recovering || finalizeLoadedImage()) return;
+    if (!isPhoneImage || cacheTried) { fallbackState(); return; }
+    cacheTried = true; recovering = true; clearTimeout(deadline);
+    let cacheTimer;
+    try {
+      const blob = await Promise.race([
+        (async () => {
+          if (!("caches" in window) || typeof assalOpenImageCache !== "function") return null;
           const cache = await assalOpenImageCache();
           const response = await cache.match(originalSrc);
-          if (response) {
-            const blob = await response.blob();
-            if (modal.__assalPreviewLoadSeq !== loadSeq || modal.__assalPreviewClosing) return;
-            cachedObjectUrl = URL.createObjectURL(blob);
-            hasStoredCrop = false;
-            imgEl.src = cachedObjectUrl;
-            return;
-          }
-        }
-      } catch (_) {}
-    }
-    photoState("fallback");
-    imgEl.onerror = null;
-  };
-  // Images already decoded in the search card may be shown immediately.
-  if (isPhoneImage && imgEl.complete && imgEl.naturalWidth > 0) {
-    finalizeLoadedImage();
-  } else if (isPhoneImage && !sourceReady && imgEl.src !== imgSrc) {
+          return response ? await response.blob() : null;
+        })(),
+        new Promise(resolve => { cacheTimer = setTimeout(() => resolve(null), 3000); })
+      ]);
+      if (!active() || ready || finalizeLoadedImage()) return;
+      if (blob && blob.size) {
+        cachedObjectUrl = URL.createObjectURL(blob);
+        recovering = false;
+        imgEl.src = cachedObjectUrl;
+        deadline = setTimeout(() => { if (!finalizeLoadedImage()) fallbackState(); }, 6000);
+        return;
+      }
+    } catch (_) {} finally { clearTimeout(cacheTimer); recovering = false; }
+    if (active() && !ready && !finalizeLoadedImage()) fallbackState();
+  }
+  if (isPhoneImage) {
+    // Attach handlers BEFORE src, including for instant memory-cache hits.
+    imgEl.onload = finalizeLoadedImage;
+    imgEl.onerror = recoverImage;
+    poll = setInterval(() => {
+      if (!active()) { stop(); return; }
+      if (!finalizeLoadedImage() && imgEl.complete && !imgEl.naturalWidth && !recovering) recoverImage();
+    }, 150);
+    deadline = setTimeout(recoverImage, 20000);
     imgEl.src = imgSrc;
-  } else if (isPhoneImage && imgEl.complete && !imgEl.naturalWidth) {
-    imgEl.onerror();
+    finalizeLoadedImage();
+  } else {
+    // No remote photo: keep the existing illustration without unnecessary loading.
+    stop();
   }
 
   // افتح فوراً بعد تجهيز DOM. لا يوجد await/decode قبل هذا السطر.
@@ -35551,6 +35536,7 @@ function closeAssalResultPreviewModal() {
 
   modal.__assalPreviewClosing = true;
   modal.__assalPreviewLoadSeq = Number(modal.__assalPreviewLoadSeq || 0) + 1;
+  modal.__assalCancelPhotoLoad?.();
 
   const backdrop = modal.querySelector(".assal-preview-backdrop");
   const shell = modal.querySelector(".assal-preview-shell");
@@ -35573,8 +35559,10 @@ function closeAssalResultPreviewModal() {
   } catch (_) {}
 
   if (backdrop) backdrop.style.opacity = "0";
+  const closingSeq = modal.__assalPreviewLoadSeq;
 
   setTimeout(() => {
+    if (modal.__assalPreviewLoadSeq !== closingSeq || !modal.__assalPreviewClosing) return;
     modal.style.display = "none";
     modal.setAttribute("aria-hidden", "true");
 
