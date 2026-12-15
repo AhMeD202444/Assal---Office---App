@@ -34963,6 +34963,99 @@ function assalTunePhoneImageCrop(imgEl, mode = "card") {
 }
 window.assalTunePhoneImageCrop = assalTunePhoneImageCrop;
 
+/* ASSAL: local pinch-to-zoom for the actual device photo only. */
+function assalBindResultPhotoZoom(modal) {
+  const wrap = modal.querySelector('.assal-preview-image-wrap');
+  if (!wrap || modal.__assalResetPhotoZoom) return;
+  const points = new Map();
+  let scale = 1, x = 0, y = 0, gesture = null, frame = 0;
+  const MAX_ZOOM = 5;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const ready = () => modal.dataset.previewPhoto === 'ready' && !modal.__assalPreviewClosing && modal.getAttribute('aria-hidden') === 'false';
+  function geometry() {
+    const img = wrap.querySelector('.assal-preview-image');
+    if (!img || !img.naturalWidth || !img.naturalHeight || !img.clientWidth || !img.clientHeight) return null;
+    const rect = wrap.getBoundingClientRect();
+    const fit = Math.min(img.clientWidth / img.naturalWidth, img.clientHeight / img.naturalHeight);
+    return { cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2,
+      w: wrap.clientWidth, h: wrap.clientHeight,
+      fw: img.naturalWidth * fit, fh: img.naturalHeight * fit };
+  }
+  function limit(g) {
+    if (scale <= 1) { scale = 1; x = y = 0; return; }
+    if (!g) return;
+    const mx = Math.max(0, (g.fw * scale - g.w) / 2);
+    const my = Math.max(0, (g.fh * scale - g.h) / 2);
+    x = clamp(x, -mx, mx); y = clamp(y, -my, my);
+  }
+  function paint() {
+    frame = 0;
+    wrap.style.setProperty('--assal-photo-scale', String(scale));
+    wrap.style.setProperty('--assal-photo-x', x + 'px');
+    wrap.style.setProperty('--assal-photo-y', y + 'px');
+    wrap.classList.toggle('assal-photo-zoomed', scale > 1.001);
+  }
+  function schedule() { if (!frame) frame = requestAnimationFrame(paint); }
+  function rebase() {
+    const arr = Array.from(points.values());
+    const g = geometry();
+    gesture = null;
+    if (!g || !arr.length) return;
+    if (arr.length >= 2) {
+      const [a,b] = arr;
+      gesture = { count: 2, g, scale, x, y,
+        distance: Math.max(1, Math.hypot(b.x-a.x,b.y-a.y)),
+        mx: (a.x+b.x)/2-g.cx, my: (a.y+b.y)/2-g.cy };
+    } else {
+      gesture = { count: 1, g, x, y, px: arr[0].x, py: arr[0].y };
+    }
+  }
+  function reset() {
+    const ids = Array.from(points.keys());
+    points.clear(); gesture = null;
+    for (const id of ids) { try { if (wrap.hasPointerCapture(id)) wrap.releasePointerCapture(id); } catch (_) {} }
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0; scale = 1; x = y = 0; paint();
+  }
+  modal.__assalResetPhotoZoom = reset;
+  wrap.addEventListener('pointerdown', e => {
+    if (!ready() || e.pointerType === 'mouse' && e.button !== 0 || points.size >= 2) return;
+    points.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
+    if (e.cancelable) e.preventDefault();
+    rebase();
+  }, {passive:false});
+  wrap.addEventListener('pointermove', e => {
+    if (!points.has(e.pointerId) || !ready() || !gesture) return;
+    if (e.cancelable) e.preventDefault();
+    points.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    const arr = Array.from(points.values());
+    const p = gesture;
+    if (p.count === 2 && arr.length >= 2) {
+      const [a,b] = arr;
+      scale = clamp(p.scale * Math.hypot(b.x-a.x,b.y-a.y) / p.distance, 1, MAX_ZOOM);
+      const ratio = scale / p.scale;
+      // Keep the photo point between the fingers anchored while pinching.
+      x = (a.x+b.x)/2-p.g.cx - (p.mx-p.x)*ratio;
+      y = (a.y+b.y)/2-p.g.cy - (p.my-p.y)*ratio;
+    } else if (p.count === 1 && arr.length === 1 && scale > 1) {
+      x = p.x + arr[0].x-p.px; y = p.y + arr[0].y-p.py;
+    }
+    limit(p.g); schedule();
+  }, {passive:false});
+  function finish(e) {
+    if (!points.delete(e.pointerId)) return;
+    rebase();
+  }
+  ['pointerup','pointercancel','lostpointercapture'].forEach(type => wrap.addEventListener(type, finish));
+  wrap.addEventListener('dragstart', e => e.preventDefault());
+  // A change of orientation / viewport must not leave the photo outside its frame.
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(() => { if (ready()) { limit(geometry()); rebase(); schedule(); } });
+    observer.observe(wrap);
+  }
+}
+
 function assalEnsureResultPreviewModal() {
   if (document.getElementById("assalResultPreviewModal")) return;
 
@@ -35221,6 +35314,7 @@ body.assal-card-preview-lock{
     </div>
   `;
   document.body.appendChild(modal);
+  assalBindResultPhotoZoom(modal);
 
   modal.addEventListener("click", (event) => {
     if (
@@ -35250,6 +35344,7 @@ function openAssalResultPreviewModal(payload) {
   const loadSeq = Number(modal.__assalPreviewLoadSeq || 0) + 1;
   modal.__assalPreviewLoadSeq = loadSeq;
   modal.__assalPreviewClosing = false;
+  modal.__assalResetPhotoZoom?.();
 
   // جهّز كل شيء وهو غير مرئي، لكن بدون انتظار decode قبل فتح النافذة.
   modal.style.display = "none";
@@ -35498,6 +35593,7 @@ function closeAssalResultPreviewModal() {
       if (typeof syncGlobalModalLock === "function") syncGlobalModalLock();
     } catch (_) {}
 
+    modal.__assalResetPhotoZoom?.();
     modal.__assalPreviewClosing = false;
   }, 260);
 }
@@ -75526,6 +75622,17 @@ html:root body #assalResultPreviewModal#assalResultPreviewModal#assalResultPrevi
 html:root body #assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal .assal-preview-header .assal-preview-close {position:relative!important;inset:auto!important;margin:0!important;align-self:center!important;flex-shrink:0!important;transform:none!important;}
 html:root body #assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal .assal-preview-header .assal-preview-close::before,
 html:root body #assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal#assalResultPreviewModal .assal-preview-header .assal-preview-close::after {left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform-origin:center!important;margin:0!important;}
+</style>
+<style id="assal-result-preview-pinch-v1">
+html:root body #assalResultPreviewModal[data-preview-photo="ready"] .assal-preview-image-wrap {
+  touch-action:none!important;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;
+}
+html:root body #assalResultPreviewModal[data-preview-photo="ready"] .assal-preview-image-wrap .assal-preview-image {
+  touch-action:none!important;pointer-events:none!important;-webkit-user-drag:none;user-select:none;
+  transform:translate3d(var(--assal-photo-x,0px),var(--assal-photo-y,0px),0) scale(var(--assal-photo-scale,1))!important;
+  transform-origin:center center!important;transition:none!important;will-change:transform;
+}
+html:root body #assalResultPreviewModal[data-preview-photo="ready"] .assal-preview-image-wrap.assal-photo-zoomed {cursor:grab;}
 </style>
 </body>
 </html>
